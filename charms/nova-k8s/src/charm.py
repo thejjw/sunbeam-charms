@@ -18,6 +18,7 @@
 This charm provide Nova services as part of an OpenStack deployment
 """
 
+import functools
 import json
 import logging
 import socket
@@ -64,6 +65,14 @@ NOVA_SPICEPROXY_INGRESS_NAME = "nova-spiceproxy"
 NOVA_SPICEPROXY_INGRESS_PORT = 6082
 NOVA_METADATA_PORT = 8775
 NOVA_METADATA_INGRESS_SUFFIX = "-metadata"
+
+
+@functools.cache
+def _load_scheduler_filters() -> tuple[str, ...]:
+    """Load scheduler filters generated from the Nova rock image."""
+    with open("src/nova_scheduler_filters.json") as filters_file:
+        data = json.load(filters_file)
+    return tuple(data["filters"])
 
 
 @sunbeam_tracing.trace_type
@@ -120,6 +129,35 @@ class NovaConfigContext(sunbeam_ctxts.ConfigContext):
         ctxt["metadata_proxy_shared_secret"] = (
             self.charm.get_shared_metadatasecret()
         )
+
+        available_filters = _load_scheduler_filters()
+        enabled_filters = config.get("enabled-filters") or ""
+        valid_filters = []
+        invalid_filters = []
+        for scheduler_filter in enabled_filters.split(","):
+            scheduler_filter = scheduler_filter.strip()
+            if not scheduler_filter:
+                continue
+            if scheduler_filter in available_filters:
+                valid_filters.append(scheduler_filter)
+            else:
+                invalid_filters.append(scheduler_filter)
+
+        if invalid_filters:
+            logger.warning(
+                "Ignoring invalid scheduler filter(s) %s in enabled-filters "
+                "config; not available in this Nova release. Valid scheduler "
+                "filters are: %s",
+                ", ".join(invalid_filters),
+                ", ".join(available_filters),
+            )
+        if not valid_filters:
+            logger.warning(
+                "No valid scheduler filters remain in enabled-filters config; "
+                "leaving Nova default enabled_filters in place"
+            )
+
+        ctxt["enabled_filters"] = ", ".join(valid_filters)
 
         return ctxt
 

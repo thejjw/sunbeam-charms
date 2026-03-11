@@ -21,6 +21,7 @@ relation, traefik-route relations, and multi-step db-sync commands.
 """
 
 import json
+import logging
 from pathlib import (
     Path,
 )
@@ -310,6 +311,90 @@ class TestAllRelations:
         fs = out_container.get_filesystem(ctx)
         nova_conf = fs / "etc" / "nova" / "nova.conf"
         assert nova_conf.exists(), "nova.conf not written to container"
+
+    def test_enabled_filters_default_rendered(self, ctx):
+        """The default enabled_filters are rendered into nova.conf."""
+        state_in = testing.State(
+            leader=True,
+            relations=_all_relations(),
+            containers=_all_containers(),
+            secrets=_all_secrets(),
+        )
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        out_container = state_out.get_container("nova-api")
+        fs = out_container.get_filesystem(ctx)
+        nova_conf = fs / "etc" / "nova" / "nova.conf"
+        content = nova_conf.read_text()
+
+        assert (
+            "enabled_filters = ComputeFilter, ComputeCapabilitiesFilter, "
+            "ImagePropertiesFilter, ServerGroupAntiAffinityFilter, "
+            "ServerGroupAffinityFilter, PciPassthroughFilter, "
+            "NUMATopologyFilter, AggregateInstanceExtraSpecsFilter" in content
+        )
+
+    def test_enabled_filters_custom_config(self, ctx):
+        """A custom comma-separated enabled-filters config is respected."""
+        custom = "ComputeFilter, ImagePropertiesFilter"
+        state_in = testing.State(
+            leader=True,
+            relations=_all_relations(),
+            containers=_all_containers(),
+            secrets=_all_secrets(),
+            config={"enabled-filters": custom},
+        )
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        out_container = state_out.get_container("nova-api")
+        fs = out_container.get_filesystem(ctx)
+        nova_conf = fs / "etc" / "nova" / "nova.conf"
+        content = nova_conf.read_text()
+
+        assert f"enabled_filters = {custom}" in content
+
+    def test_enabled_filters_wrong_config(self, ctx, caplog):
+        """Invalid filters are dropped and logged; valid ones are kept."""
+        wrong = "NonExistentFilter, ComputeFilter"
+        state_in = testing.State(
+            leader=True,
+            relations=_all_relations(),
+            containers=_all_containers(),
+            secrets=_all_secrets(),
+            config={"enabled-filters": wrong},
+        )
+        with caplog.at_level(logging.WARNING):
+            state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        assert state_out.unit_status == testing.ActiveStatus("")
+        out_container = state_out.get_container("nova-api")
+        fs = out_container.get_filesystem(ctx)
+        nova_conf = fs / "etc" / "nova" / "nova.conf"
+        content = nova_conf.read_text()
+        assert "enabled_filters = ComputeFilter" in content
+        assert "NonExistentFilter" not in content
+        assert "NonExistentFilter" in caplog.text
+        assert "Ignoring invalid scheduler filter" in caplog.text
+
+    def test_enabled_filters_all_invalid_uses_nova_default(self, ctx, caplog):
+        """When all filters are invalid, Nova's default filters are used."""
+        state_in = testing.State(
+            leader=True,
+            relations=_all_relations(),
+            containers=_all_containers(),
+            secrets=_all_secrets(),
+            config={"enabled-filters": "NonExistentFilter"},
+        )
+        with caplog.at_level(logging.WARNING):
+            state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        assert state_out.unit_status == testing.ActiveStatus("")
+        out_container = state_out.get_container("nova-api")
+        fs = out_container.get_filesystem(ctx)
+        nova_conf = fs / "etc" / "nova" / "nova.conf"
+        content = nova_conf.read_text()
+        assert "enabled_filters =" not in content
+        assert "No valid scheduler filters remain" in caplog.text
 
     def test_nova_conf_contains_admin_cinder_client(self, ctx):
         """nova.conf renders an explicit admin Cinder client section."""
