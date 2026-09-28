@@ -28,6 +28,9 @@ from pathlib import (
 from types import (
     SimpleNamespace,
 )
+from typing import (
+    cast,
+)
 from unittest import (
     mock,
 )
@@ -632,6 +635,180 @@ class TestRelationDerivedConfig:
         assert charm_instance._handle_barbican_service(SimpleNamespace()) == {
             "compute.key-manager-enabled": False
         }
+
+
+# ---------------------------------------------------------------------------
+# Ceph-access tests
+# ---------------------------------------------------------------------------
+
+
+UUID_A = "aaaaaaaa-0000-4000-8000-000000000001"
+UUID_B = "bbbbbbbb-0000-4000-8000-000000000002"
+CREDS_A = {"uuid": UUID_A, "key": "key-a"}
+CREDS_B = {"uuid": UUID_B, "key": "key-b"}
+
+
+def _ceph_contexts(backends: dict) -> SimpleNamespace:
+    """Contexts with a ready ceph-access handler (oldest = first entry)."""
+    oldest = next(iter(backends.values()), {})
+    return SimpleNamespace(
+        ceph_access=SimpleNamespace(
+            backends=backends,
+            uuid=oldest.get("uuid"),
+            key=oldest.get("key"),
+        )
+    )
+
+
+def _set_current_snap_settings(settings: dict) -> None:
+    """Make the mocked hypervisor snap report *settings* (typed get)."""
+    snap_cache = cast(MagicMock, charm.snap.SnapCache)
+    snap_cache.return_value["openstack-hypervisor"].get.return_value = settings
+
+
+@pytest.fixture()
+def ceph_charm(harness):
+    """Factory: the charm, begun with a ceph-access relation per app."""
+
+    def _begin(*apps):
+        for app in apps:
+            harness.add_relation("ceph-access", app)
+        harness.begin()
+        harness.charm.get_snap_cache.cache_clear()
+        return harness.charm
+
+    return _begin
+
+
+class TestCephAccessSnapData:
+    """Per-backend ceph-access snap keys and legacy compute.rbd-* handling."""
+
+    def test_emits_key_per_backend(self, charm_instance):
+        """Every related backend gets its own ceph-access.<app> entry."""
+        _set_current_snap_settings({})
+        data = charm_instance._handle_ceph_access(
+            _ceph_contexts({"cinder-volume-ceph": CREDS_A, "ext-a": CREDS_B})
+        )
+        assert data["ceph-access.cinder-volume-ceph"] == CREDS_A
+        assert data["ceph-access.ext-a"] == CREDS_B
+
+    def test_fresh_compute_does_not_create_legacy_rbd(self, ceph_charm):
+        """Without existing compute.rbd-* settings, none are created."""
+        charm_instance = ceph_charm("cinder-volume-ceph", "ext-a")
+        _set_current_snap_settings({})
+        data = charm_instance._handle_ceph_access(
+            _ceph_contexts({"cinder-volume-ceph": CREDS_A, "ext-a": CREDS_B})
+        )
+        assert not any(k.startswith("compute.") for k in data)
+
+    def test_fresh_compute_external_backend_added_then_removed(
+        self, ceph_charm, harness
+    ):
+        """External first backend is not promoted, so removal prunes it."""
+        charm_instance = ceph_charm("ext-a")
+        _set_current_snap_settings({})
+        data = charm_instance._handle_ceph_access(
+            _ceph_contexts({"ext-a": CREDS_B})
+        )
+        assert data == {"ceph-access.ext-a": CREDS_B}
+
+        _set_current_snap_settings({"ceph-access": {"ext-a": CREDS_B}})
+        with harness.hooks_disabled():
+            harness.remove_relation(
+                harness.model.relations["ceph-access"][0].id
+            )
+        data = charm_instance._handle_ceph_access(SimpleNamespace())
+        assert data == {"ceph-access.ext-a": None}
+
+    def test_legacy_uuid_is_sticky(self, charm_instance):
+        """An existing compute.rbd-secret-uuid is never switched."""
+        _set_current_snap_settings(
+            {"compute": {"rbd-secret-uuid": UUID_B, "rbd-key": "key-b"}}
+        )
+        data = charm_instance._handle_ceph_access(
+            _ceph_contexts({"cinder-volume-ceph": CREDS_A, "ext-a": CREDS_B})
+        )
+        assert "compute.rbd-secret-uuid" not in data
+        assert "compute.rbd-user" not in data
+        assert data["compute.rbd-key"] == "key-b"
+
+    def test_legacy_key_follows_rotation(self, charm_instance):
+        """Rotating the legacy backend's key updates compute.rbd-key."""
+        _set_current_snap_settings(
+            {"compute": {"rbd-secret-uuid": UUID_A, "rbd-key": "old-key"}}
+        )
+        data = charm_instance._handle_ceph_access(
+            _ceph_contexts({"cinder-volume-ceph": CREDS_A})
+        )
+        assert data["compute.rbd-key"] == "key-a"
+        assert "compute.rbd-secret-uuid" not in data
+
+    def test_legacy_left_alone_when_its_backend_is_gone(self, ceph_charm):
+        """If the legacy backend's relation is removed, compute.* is untouched."""
+        charm_instance = ceph_charm("ext-a")
+        _set_current_snap_settings(
+            {
+                "compute": {"rbd-secret-uuid": UUID_A, "rbd-key": "key-a"},
+                "ceph-access": {
+                    "cinder-volume-ceph": CREDS_A,
+                    "ext-a": CREDS_B,
+                },
+            }
+        )
+        data = charm_instance._handle_ceph_access(
+            _ceph_contexts({"ext-a": CREDS_B})
+        )
+        assert not any(k.startswith("compute.") for k in data)
+
+    def test_prunes_removed_backend(self, ceph_charm):
+        """A backend no longer related is unset (None)."""
+        charm_instance = ceph_charm("cinder-volume-ceph")
+        _set_current_snap_settings(
+            {"ceph-access": {"cinder-volume-ceph": CREDS_A, "ext-a": CREDS_B}}
+        )
+        data = charm_instance._handle_ceph_access(
+            _ceph_contexts({"cinder-volume-ceph": CREDS_A})
+        )
+        assert data["ceph-access.ext-a"] is None
+        assert data["ceph-access.cinder-volume-ceph"] == CREDS_A
+
+    def test_related_backend_without_credentials_is_kept(self, ceph_charm):
+        """Related but credentials unreadable: its entry is not touched."""
+        charm_instance = ceph_charm("cinder-volume-ceph", "ext-a")
+        _set_current_snap_settings(
+            {"ceph-access": {"cinder-volume-ceph": CREDS_A, "ext-a": CREDS_B}}
+        )
+        data = charm_instance._handle_ceph_access(
+            _ceph_contexts({"cinder-volume-ceph": CREDS_A})
+        )
+        assert "ceph-access.ext-a" not in data
+
+    def test_handler_not_ready_keeps_related_entries(self, ceph_charm):
+        """No relation has readable credentials: nothing related is unset."""
+        charm_instance = ceph_charm("cinder-volume-ceph")
+        _set_current_snap_settings(
+            {
+                "compute": {"rbd-secret-uuid": UUID_A, "rbd-key": "key-a"},
+                "ceph-access": {"cinder-volume-ceph": CREDS_A},
+            }
+        )
+        assert charm_instance._handle_ceph_access(SimpleNamespace()) == {}
+
+    def test_missing_context_prunes_everything(self, charm_instance):
+        """Last relation gone: handler absent from contexts, all entries unset."""
+        _set_current_snap_settings(
+            {
+                "compute": {"rbd-secret-uuid": UUID_A, "rbd-key": "key-a"},
+                "ceph-access": {"cinder-volume-ceph": CREDS_A},
+            }
+        )
+        data = charm_instance._handle_ceph_access(SimpleNamespace())
+        assert data == {"ceph-access.cinder-volume-ceph": None}
+
+    def test_missing_context_nothing_set(self, charm_instance):
+        """No relation and nothing previously set: no snap changes."""
+        _set_current_snap_settings({})
+        assert charm_instance._handle_ceph_access(SimpleNamespace()) == {}
 
 
 # ---------------------------------------------------------------------------

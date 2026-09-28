@@ -1342,19 +1342,50 @@ class HypervisorOperatorCharm(sunbeam_charm.OSBaseOperatorCharm):
     def _handle_ceph_access(
         self, contexts: sunbeam_core.OPSCharmContexts
     ) -> dict:
+        """Snap settings for every ceph-access backend."""
         try:
-            if contexts.ceph_access.uuid:
-                return {
-                    "compute.rbd-user": "nova",
-                    "compute.rbd-secret-uuid": contexts.ceph_access.uuid,
-                    "compute.rbd-key": contexts.ceph_access.key,
-                }
+            backends: dict = dict(contexts.ceph_access.backends)
         except AttributeError:
-            # If the relation has been removed it is probably less disruptive to leave the
-            # rbd setting in the snap rather than unsetting them.
-            logger.debug("ceph_access relation not integrated")
+            # contexts() omits handlers that are not ready: no relation has
+            # complete creds, or the last relation was removed
+            backends = {}
 
+        current = self._current_snap_settings()
+        related = {
+            relation.app.name
+            for relation in self.model.relations["ceph-access"]
+            if relation.app
+        }
+        snap_data: dict = {
+            f"ceph-access.{app}": {"uuid": creds["uuid"], "key": creds["key"]}
+            for app, creds in backends.items()
+        }
+        for app in current.get("ceph-access") or {}:
+            if app not in related:
+                snap_data[f"ceph-access.{app}"] = None
+
+        snap_data.update(
+            self._legacy_rbd_settings(backends, current.get("compute") or {})
+        )
+        return snap_data
+
+    @staticmethod
+    def _legacy_rbd_settings(backends: dict, compute: dict) -> dict:
+        """Keep existing compute.rbd-* settings current; never create them."""
+        current_uuid = compute.get("rbd-secret-uuid")
+        if not current_uuid:
+            return {}
+        for creds in backends.values():
+            if creds["uuid"] == current_uuid:
+                return {"compute.rbd-key": creds["key"]}
+        # Its backend is unavailable of no longer related: leave the
+        # settings in place, which is less disruptive than unsetting them.
         return {}
+
+    def _current_snap_settings(self) -> dict:
+        """Current typed settings of the openstack-hypervisor snap."""
+        hypervisor = self.get_snap_cache()["openstack-hypervisor"]
+        return hypervisor.get(None, typed=True) or {}
 
     def _handle_ceilometer_service(
         self, contexts: sunbeam_core.OPSCharmContexts
