@@ -21,7 +21,6 @@ This charm provide manila-data capabilities for OpenStack.
 This charm is responsible for managing the manila-data snap.
 """
 
-import logging
 from typing import (
     Mapping,
 )
@@ -32,7 +31,7 @@ import ops_sunbeam.guard as sunbeam_guard
 import ops_sunbeam.relation_handlers as relation_handlers
 import ops_sunbeam.tracing as sunbeam_tracing
 
-logger = logging.getLogger(__name__)
+STORAGE_BINDING = "storage"
 
 
 @sunbeam_tracing.trace_sunbeam_charm
@@ -68,6 +67,17 @@ class ManilaDataOperatorCharm(charm.OSBaseOperatorCharmSnap):
         self.configure_charm(event)
 
     @property
+    def storage_address(self) -> str | None:
+        """Address of this unit on the storage binding."""
+        binding = self.model.get_binding(STORAGE_BINDING)
+        if binding is None:
+            return None
+        address = binding.network.bind_address
+        if address is None:
+            return None
+        return str(address)
+
+    @property
     def databases(self) -> Mapping[str, str]:
         """Provide database name for manila services."""
         return {"database": "manila"}
@@ -84,6 +94,7 @@ class ManilaDataOperatorCharm(charm.OSBaseOperatorCharmSnap):
                 "settings.enable-telemetry-notifications": config(
                     "enable-telemetry-notifications"
                 ),
+                "settings.data-node-access-ips": self.storage_address,
             }
         except AttributeError as e:
             raise sunbeam_guard.WaitingExceptionError(
