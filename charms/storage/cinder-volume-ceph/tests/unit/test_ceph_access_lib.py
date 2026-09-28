@@ -53,6 +53,7 @@ class RequirerCharm(ops.CharmBase):
 
 @pytest.fixture()
 def ctx():
+    """Context for the minimal requirer charm."""
     return testing.Context(RequirerCharm, meta=META)
 
 
@@ -73,6 +74,7 @@ def access(app: str, uuid: str, key: str, with_secret: bool = True):
 
 
 def test_single_relation_legacy_properties(ctx):
+    """One relation: the legacy single-slot properties still work."""
     rel, sec = access("cinder-volume-ceph", UUID_A, "key-a")
     state = testing.State(relations=[rel], secrets=[sec])
     with ctx(ctx.on.relation_changed(rel), state) as mgr:
@@ -97,6 +99,7 @@ def test_two_relations_changed_does_not_raise(ctx):
 
 
 def test_data_by_app_returns_every_provider(ctx):
+    """ceph_access_data_by_app holds the data of every provider."""
     rel_a, sec_a = access("ceph-embedded", UUID_A, "key-a")
     rel_b, sec_b = access("ceph-ext", UUID_B, "key-b")
     state = testing.State(relations=[rel_a, rel_b], secrets=[sec_a, sec_b])
@@ -148,7 +151,7 @@ def test_legacy_properties_with_two_relations_use_oldest(ctx):
 
 
 def test_relation_broken_excludes_breaking_app(ctx):
-    """ops excludes the breaking relation from model.relations (ops>=2.10)."""
+    """The breaking relation is left out of model-relations (ops>=2.10)."""
     rel_a, sec_a = access("ceph-embedded", UUID_A, "key-a")
     rel_b, sec_b = access("ceph-ext", UUID_B, "key-b")
     state = testing.State(relations=[rel_a, rel_b], secrets=[sec_a, sec_b])
@@ -162,6 +165,7 @@ def test_relation_broken_excludes_breaking_app(ctx):
 
 
 def test_last_relation_broken_is_empty(ctx):
+    """Breaking the last relation leaves no data and is not ready."""
     rel_a, sec_a = access("ceph-embedded", UUID_A, "key-a")
     state = testing.State(relations=[rel_a], secrets=[sec_a])
     with ctx(ctx.on.relation_broken(rel_a), state) as mgr:
