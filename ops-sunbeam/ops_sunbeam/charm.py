@@ -665,8 +665,16 @@ class OSBaseOperatorCharm(
                         CephAccessGoneAwayEvent,
                     )
 
+                    # Several providers can be related; the library leaves
+                    # out departing relation, so the endpoint is broken
+                    # only once no usable relation remains.
                     if isinstance(event, CephAccessGoneAwayEvent):
-                        _is_broken = True
+                        _is_broken = not any(
+                            handler.ready
+                            for handler in self.relation_handlers
+                            if handler.relation_name == "ceph-access"
+                        )
+
                 case "dns-backend":
                     from charms.designate_bind_k8s.v0.bind_rndc import (
                         BindRndcGoneAwayEvent,

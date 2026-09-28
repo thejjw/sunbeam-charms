@@ -1676,8 +1676,7 @@ class CephAccessRequiresHandler(RelationHandler):
     def _ceph_access_goneaway(self, event: ops.framework.EventBase) -> None:
         """React to credential goneaway event."""
         self.callback_f(event)
-        if self.mandatory:
-            self.status.set(BlockedStatus("integration missing"))
+        self.set_status(self.status)
 
     @property
     def ready(self) -> bool:
@@ -1688,11 +1687,16 @@ class CephAccessRequiresHandler(RelationHandler):
             return False
 
     def context(self) -> dict:
-        """Context containing Ceph access data."""
+        """Context containing Ceph access data.
+
+        ``backends`` maps each provider application to its ``uuid`` and
+        CephX ``key``. Like ``key``, it holds secrets and must no be logged.
+        """
         ctxt = super().context()
         data = self.interface.ceph_access_data
         ctxt["key"] = data.get("key")
         ctxt["uuid"] = data.get("uuid")
+        ctxt["backends"] = dict(self.interface.ceph_access_data_by_app)
         return ctxt
 
 
