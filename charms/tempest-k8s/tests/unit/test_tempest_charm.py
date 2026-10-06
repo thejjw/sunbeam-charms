@@ -77,6 +77,8 @@ TEST_TEMPEST_ENV = {
             overrides.get_compute_overrides(),
             overrides.get_ironic_overrides(),
             overrides.get_manila_overrides(),
+            overrides.get_octavia_overrides(),
+            overrides.get_identity_overrides("tempest"),
         ),
     ),
 }
