@@ -81,6 +81,7 @@ class TestCephAccess:
             "ceph.cinder-volume-ceph": {
                 "volume-backend-name": "cinder-volume-ceph",
                 "backend-availability-zone": None,
+                "volume-dd-blocksize": None,
                 "mon-hosts": "192.0.2.2",
                 "rbd-pool": "cinder-volume-ceph",
                 "rbd-user": "cinder-volume-ceph",
@@ -96,3 +97,33 @@ class TestCephAccess:
         assert out_rel.local_app_data.get("access-credentials", "").startswith(
             "secret:"
         )
+
+    def test_volume_dd_blocksize(self, ctx, complete_relations, mock_snap):
+        """volume-dd-blocksize config flows into the snap backend config."""
+        cinder_volume_rel = next(
+            r for r in complete_relations if r.endpoint == "cinder-volume"
+        )
+        state_in = testing.State(
+            leader=True,
+            relations=[*complete_relations, peer_relation()],
+            config={"volume-dd-blocksize": 512},
+        )
+        # Trigger cinder-volume relation-changed so the volume_ready
+        # callback fires, which then drives configure_charm end-to-end.
+        ctx.run(ctx.on.relation_changed(cinder_volume_rel), state_in)
+
+        cinder_volume_snap = mock_snap.SnapCache.return_value["cinder-volume"]
+        expect_settings = {
+            "ceph.cinder-volume-ceph": {
+                "volume-backend-name": "cinder-volume-ceph",
+                "backend-availability-zone": None,
+                "volume-dd-blocksize": 512,
+                "mon-hosts": "192.0.2.2",
+                "rbd-pool": "cinder-volume-ceph",
+                "rbd-user": "cinder-volume-ceph",
+                "rbd-secret-uuid": "unknown",
+                "rbd-key": "AQBUfpVeNl7CHxAA8/f6WTcYFxW2dJ5VyvWmJg==",
+                "auth": "cephx",
+            }
+        }
+        cinder_volume_snap.set.assert_any_call(expect_settings, typed=True)
