@@ -29,11 +29,28 @@ from typing import (
 
 import ops
 import ops_sunbeam.charm as charm
+import ops_sunbeam.guard as sunbeam_guard
 import ops_sunbeam.storage as sunbeam_storage
 import ops_sunbeam.tracing as sunbeam_tracing
 import pydantic
 
 logger = logging.getLogger(__name__)
+
+
+def _migrate_san_ip_secret(value: str) -> str:
+    """Block if `san-ip` still holds a secret URI from the old config type.
+
+    `san-ip` used to be a `secret` config option, so its stored value was a
+    secret URI (e.g. ``secret:...``). It is now a plain string. If an operator
+    has not reconfigured it since upgrading, the stale secret URI is detected
+    here and the charm is blocked with instructions to set a plain-text value.
+    """
+    if isinstance(value, str) and value.startswith("secret:"):
+        raise sunbeam_guard.BlockedExceptionError(
+            "`san-ip` is no longer a secret, reconfigure it with: "
+            "juju config <app> san-ip=<ip>"
+        )
+    return value
 
 
 @sunbeam_tracing.trace_sunbeam_charm
@@ -72,9 +89,7 @@ class CinderVolumeDellPowerStoreOperatorCharm(
             {
                 "san-ip": typing.Annotated[
                     str,
-                    pydantic.BeforeValidator(
-                        sunbeam_storage.secret_validator("san-ip")
-                    ),
+                    pydantic.BeforeValidator(_migrate_san_ip_secret),
                     sunbeam_storage.Required,
                 ],
                 "san-login": typing.Annotated[

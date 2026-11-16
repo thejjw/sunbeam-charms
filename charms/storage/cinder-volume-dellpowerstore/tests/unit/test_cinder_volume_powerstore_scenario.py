@@ -20,6 +20,8 @@ This charm is a subordinate charm.  The mandatory relation is
 cinder-volume (requires, container scope).
 """
 
+import dataclasses
+
 
 class TestAllRelations:
     """Config-changed with all mandatory relations present."""
@@ -34,3 +36,41 @@ class TestAllRelations:
                 f"Charm blocked on missing integration despite all "
                 f"mandatory relations present: {status.message}"
             )
+
+
+class TestSanIpSecretMigration:
+    """Migration path for `san-ip` no longer being a secret."""
+
+    def test_stale_secret_uri_blocks(self, ctx, complete_state):
+        """A leftover secret URI in `san-ip` blocks the unit with guidance.
+
+        Before the change `san-ip` was a `secret` option, so its stored value
+        was a secret URI. After upgrade, an operator who has not reconfigured
+        it still has that URI as the plain value. The charm must block and tell
+        them to set a plain-text IP.
+
+        The migration check runs while rendering the backend configuration,
+        which only happens once the cinder-volume relation is ready, so the
+        relation-changed event is used to drive the charm past the
+        "Volume not ready" gate.
+        """
+        config = dict(complete_state.config)
+        config["san-ip"] = "secret:cvh0abc1234567890def"
+        state_in = dataclasses.replace(complete_state, config=config)
+
+        relation = next(iter(state_in.relations))
+        state_out = ctx.run(ctx.on.relation_changed(relation), state_in)
+
+        status = state_out.unit_status
+        assert status.name == "blocked"
+        assert "`san-ip` is no longer a secret" in status.message
+        assert "juju config <app> san-ip=<ip>" in status.message
+
+    def test_plain_ip_does_not_block_on_migration(self, ctx, complete_state):
+        """A plain-text `san-ip` must not trigger the migration block."""
+        relation = next(iter(complete_state.relations))
+        state_out = ctx.run(ctx.on.relation_changed(relation), complete_state)
+
+        status = state_out.unit_status
+        if status.name == "blocked":
+            assert "`san-ip` is no longer a secret" not in status.message
