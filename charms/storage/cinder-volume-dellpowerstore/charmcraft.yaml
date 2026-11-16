@@ -55,7 +55,8 @@ config:
       description: |
         Dell PowerStore management IP address or hostname.
         This is the primary array management interface.
-      type: secret
+        Note: This value is in plain-text
+      type: string
     san-login:
       description: |
         Dell PowerStore management username.
