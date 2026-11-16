@@ -72,9 +72,6 @@ class CinderVolumeDellPowerStoreOperatorCharm(
             {
                 "san-ip": typing.Annotated[
                     str,
-                    pydantic.BeforeValidator(
-                        sunbeam_storage.secret_validator("san-ip")
-                    ),
                     sunbeam_storage.Required,
                 ],
                 "san-login": typing.Annotated[
