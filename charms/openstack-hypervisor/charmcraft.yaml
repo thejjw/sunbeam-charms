@@ -49,10 +49,10 @@ config:
       default: 8.8.8.8
       type: string
     external-bridge:
-      default: br-ex
+      default: ""
       type: string
     external-bridge-address:
-      default: 10.20.20.1/24
+      default: ""
       type: string
     physnet-name:
       default: physnet1
