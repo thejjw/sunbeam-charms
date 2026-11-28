@@ -1335,6 +1335,27 @@ class TestOVSProvider:
         harness.charm.configure_unit(MagicMock())
         assert captured.get("network.ovs-managed-by") == ovs_provider
 
+    @pytest.mark.parametrize(
+        "config, bridge, address",
+        [
+            ({}, None, None),
+            ({"external-bridge-address": "0.0.0.0/0"}, None, "0.0.0.0/0"),
+            (
+                {"external-bridge": "br-local", "external-bridge-address": "192.0.2.1/24"},
+                "br-local",
+                "192.0.2.1/24",
+            ),
+        ],
+    )
+    def test_external_bridge_settings_are_explicit(self, harness, config, bridge, address):
+        """Only send an external bridge or address when configured."""
+        harness.update_config(config)
+        harness.begin()
+        captured = _setup_configure_unit_mocks(harness.charm)
+        harness.charm.configure_unit(MagicMock())
+        assert captured.get("network.external-bridge") == bridge
+        assert captured.get("network.external-bridge-address") == address
+
     # --- block-device-allocate-retries in snap_data ---
 
     def test_block_device_allocate_retries_included_in_snap_data(

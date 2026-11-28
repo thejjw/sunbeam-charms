@@ -1167,11 +1167,6 @@ class HypervisorOperatorCharm(sunbeam_charm.OSBaseOperatorCharm):
                 "identity.username": contexts.identity_credentials.username,
                 "logging.debug": config("debug"),
                 "network.dns-servers": config("dns-servers"),
-                "network.external-bridge": config("external-bridge"),
-                "network.external-bridge-address": config(
-                    "external-bridge-address"
-                )
-                or "10.20.20.1/24",
                 "network.ovs-managed-by": config("ovs-provider"),
                 "network.ip-address": self.data_address
                 or config("ip-address")
@@ -1199,6 +1194,11 @@ class HypervisorOperatorCharm(sunbeam_charm.OSBaseOperatorCharm):
             raise sunbeam_guard.WaitingExceptionError(
                 "Data missing: {}".format(e.name)
             )
+        # The old charm used defaults for both provider settings. An unset
+        # option must leave the snap's existing value intact on upgrade.
+        for option in ("external-bridge", "external-bridge-address"):
+            if value := config(option):
+                snap_data[f"network.{option}"] = value
         # Handle optional config contexts
         snap_data.update(self._handle_ceph_access(contexts))
         snap_data.update(self._handle_ceilometer_service(contexts))
