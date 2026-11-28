@@ -1,2 +1,2 @@
-connection_recycle_time = 20
+connection_recycle_time = 60
 max_pool_size = 2
