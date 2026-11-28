@@ -49,11 +49,18 @@ config:
       default: 8.8.8.8
       type: string
     external-bridge:
-      default: br-ex
+      default: ""
       type: string
+      description: |
+        Name of the external OVS bridge. An empty value leaves the snap's
+        current bridge setting unchanged.
     external-bridge-address:
-      default: 10.20.20.1/24
+      default: ""
       type: string
+      description: |
+        Local external bridge address in CIDR notation. An empty value
+        leaves the snap's current address setting unchanged. Use
+        0.0.0.0/0 to explicitly configure no local bridge address.
     physnet-name:
       default: physnet1
       type: string
