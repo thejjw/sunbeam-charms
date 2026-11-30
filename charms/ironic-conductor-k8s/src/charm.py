@@ -22,6 +22,8 @@ deployment.
 
 import hashlib
 import logging
+import os
+import tempfile
 import uuid
 from typing import (
     List,
@@ -475,6 +477,33 @@ class IronicConductorOperatorCharm(sunbeam_charm.OSBaseOperatorCharmK8S):
         logger.debug("Processing _on_peer_relation_changed")
         self.configure_charm(event)
 
+    def _write_action_ca_bundle(self) -> str | None:
+        """Write system CAs plus the receive-ca-cert CAs to a temp file.
+
+        Actions run in the charm container, whose trust store does not
+        include CAs received over the receive-ca-cert relation. Returns the
+        file path, or None when no CA was received. The caller must delete
+        the file.
+        """
+        receive_ca_cert = getattr(self.contexts(), "receive_ca_cert", None)
+        relation_ca = getattr(receive_ca_cert, "ca_bundle", None)
+        if not relation_ca:
+            return None
+
+        system_ca = ""
+        try:
+            with open(api_utils.SYSTEM_CA_BUNDLE) as f:
+                system_ca = f.read()
+        except OSError:
+            pass  # fall back to the relation CA only
+
+        fd, path = tempfile.mkstemp(prefix="ironic-ca-", suffix=".pem")
+        with os.fdopen(fd, "w") as f:
+            if system_ca:
+                f.write(system_ca.rstrip("\n") + "\n")
+            f.write(relation_ca + "\n")
+        return path
+
     def _on_set_temp_url_secret_action(
         self, event: ops.charm.ActionEvent
     ) -> None:
@@ -490,15 +519,29 @@ class IronicConductorOperatorCharm(sunbeam_charm.OSBaseOperatorCharmK8S):
             )
             return
 
+        ca_bundle = None
         try:
-            keystone_session = api_utils.create_keystone_session(
-                self.ccreds.interface
-            )
-        except Exception as e:
-            event.fail(f"failed to create keystone session ('{e}')")
-            return
+            try:
+                ca_bundle = self._write_action_ca_bundle()
+                keystone_session = api_utils.create_keystone_session(
+                    self.ccreds.interface, ca_bundle=ca_bundle
+                )
+            except Exception as e:
+                event.fail(f"failed to create keystone session ('{e}')")
+                return
 
-        os_cli = api_utils.OSClients(keystone_session)
+            self._set_temp_url_secret(
+                event,
+                api_utils.OSClients(keystone_session, ca_bundle=ca_bundle),
+            )
+        finally:
+            if ca_bundle:
+                os.unlink(ca_bundle)
+
+    def _set_temp_url_secret(
+        self, event: ops.charm.ActionEvent, os_cli: api_utils.OSClients
+    ) -> None:
+        """Set the Swift temp URL secret."""
         if not os_cli.has_swift():
             event.fail(
                 "Swift not yet available. Please wait for deployment to finish"
