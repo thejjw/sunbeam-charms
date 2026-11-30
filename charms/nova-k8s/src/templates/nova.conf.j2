@@ -86,6 +86,8 @@ workers = 4
 [os_region_name]
 openstack = 
 
+{% include "parts/section-oslo-cache" %}
+
 {% include "parts/section-oslo-middleware" %}
 
 {% include "parts/section-oslo-messaging-rabbit" %}
