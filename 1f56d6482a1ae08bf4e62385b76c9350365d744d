@@ -16,6 +16,23 @@
       "message": "PS3: also read sentinel_endpoints, which the Valkey operator currently publishes to v0 requirers (found in the end-to-end test, upstream issue to follow).",
       "revId": "1f56d6482a1ae08bf4e62385b76c9350365d744d",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "8e654cc2_3c61fba6",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39548
+      },
+      "writtenOn": "2026-11-30T18:03:52Z",
+      "side": 1,
+      "message": "PS4: adds a distributed_cache_ca_file_path property to the base charm. The base charm passes it to ValkeyRequiresHandler as ca_file_path.\n\nWhile wiring nova-k8s I found that the handler\u0027s default CA path, /etc/\u003cservice_name\u003e/distributed-cache-ca.pem, doesn\u0027t match where many charms keep their config. nova-k8s has service_name \u003d \"nova-api\", so the CA ended up in /etc/nova-api/ instead of /etc/nova/. The same applies to cinder (cinder-api), glance (glance-api), neutron (neutron-server), placement, barbican and others. It still worked, because [cache] tls_cafile points at the same path, but there was no clean way for a charm to change the path.\n\nThe property returns None by default, which keeps the existing path, so keystone is unaffected. Charms like nova override it, e.g. return \"/etc/nova/distributed-cache-ca.pem\". The basename has to stay distributed-cache-ca.pem to match the shared template. I added a unit test for the override.",
+      "revId": "1f56d6482a1ae08bf4e62385b76c9350365d744d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
