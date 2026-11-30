@@ -32,8 +32,13 @@ SYSTEM_CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt"
 
 def create_keystone_session(
     keystone: identity_creds.IdentityCredentialsRequires,
+    ca_bundle: str | None = None,
 ):
-    """Create a Keystone session from the identity-credentials relation."""
+    """Create a Keystone session from the identity-credentials relation.
+
+    :param ca_bundle: optional path to a CA bundle used to verify TLS.
+        Defaults to the system CA bundle.
+    """
     plugin_args = {
         "username": keystone.username,
         "password": keystone.password,
@@ -50,17 +55,17 @@ def create_keystone_session(
 
     loader = loading.get_plugin_loader(plugin_name)
     auth = loader.load_from_options(**plugin_args)
-    return ks_session.Session(auth=auth, verify=SYSTEM_CA_BUNDLE)
+    return ks_session.Session(auth=auth, verify=ca_bundle or SYSTEM_CA_BUNDLE)
 
 
 class OSClients(object):
     """Class containing OpenStack clients and methods needed by the charm."""
 
-    def __init__(self, session):
+    def __init__(self, session, ca_bundle: str | None = None):
         self._session = session
         self._img_cli = glanceclient.Client(session=self._session, version=2)
         self._obj_cli = swiftclient.Connection(
-            session=self._session, cacert=SYSTEM_CA_BUNDLE
+            session=self._session, cacert=ca_bundle or SYSTEM_CA_BUNDLE
         )
         self._ks = keystoneclient.v3.Client(session=session)
         self._stores = None
