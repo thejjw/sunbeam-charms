@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d8b34147_197d1b38",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 12
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-11-30T23:13:08Z",
+      "side": 1,
+      "message": "Thanks for the review. I have addressed all your concerns in path set 12.",
+      "revId": "f2c24c7004d2c100250b092cdd122d1873392b18",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
