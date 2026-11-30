@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "fe719ad4_1c34446a",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39548
+      },
+      "writtenOn": "2026-11-30T16:12:06Z",
+      "side": 1,
+      "message": "PS3: also read sentinel_endpoints, which the Valkey operator currently publishes to v0 requirers (found in the end-to-end test, upstream issue to follow).",
+      "revId": "1f56d6482a1ae08bf4e62385b76c9350365d744d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
