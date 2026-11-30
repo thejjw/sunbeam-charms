@@ -117,3 +117,30 @@ class TestSetTempUrlSecretActionCA:
         ks_ca = mock_ks.call_args.kwargs["ca_bundle"]
         assert ks_ca is not None
         assert mock_osclients.call_args.kwargs["ca_bundle"] == ks_ca
+
+
+class TestCABundleFile:
+    """Tests for the CA bundle written into the conductor container."""
+
+    CA_PATH = "usr/local/share/ca-certificates/ca-bundle.pem"
+
+    def test_ca_bundle_written_with_relation(self, ctx, complete_state):
+        """The received CA is written where ironic.conf cafile points."""
+        state_out = ctx.run(
+            ctx.on.config_changed(), _with_ca_relation(complete_state)
+        )
+        fs = state_out.get_container("ironic-conductor").get_filesystem(ctx)
+        assert TEST_CA in (fs / self.CA_PATH).read_text()
+        conf = (fs / "etc/ironic/ironic.conf").read_text()
+        assert (
+            "cafile = /usr/local/share/ca-certificates/ca-bundle.pem" in conf
+        )
+
+    def test_ca_bundle_empty_without_relation(self, ctx, complete_state):
+        """Without a CA relation the file is empty and cafile is unset."""
+        state_out = ctx.run(
+            ctx.on.config_changed(), _without_ca_relation(complete_state)
+        )
+        fs = state_out.get_container("ironic-conductor").get_filesystem(ctx)
+        assert (fs / self.CA_PATH).read_text().strip() == ""
+        assert "cafile" not in (fs / "etc/ironic/ironic.conf").read_text()
