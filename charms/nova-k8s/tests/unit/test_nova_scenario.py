@@ -20,6 +20,8 @@ Nova is the most complex K8s charm: 4 containers, 3 databases, placement
 relation, traefik-route relations, and multi-step db-sync commands.
 """
 
+import configparser
+import dataclasses
 import json
 from pathlib import (
     Path,
@@ -34,6 +36,7 @@ from ops import (
 from ops_sunbeam.test_utils_scenario import (
     amqp_relation_complete,
     assert_config_file_contains,
+    assert_config_file_exists,
     assert_config_file_not_contains,
     db_credentials_secret,
     db_relation_complete,
@@ -43,6 +46,8 @@ from ops_sunbeam.test_utils_scenario import (
     mandatory_relations_from_charmcraft,
     peer_relation,
     traefik_route_relation_complete,
+    valkey_credentials_secret,
+    valkey_relation_complete,
 )
 
 CHARM_ROOT = Path(__file__).parents[2]
@@ -674,3 +679,125 @@ class TestRpcCacheRefresh:
         )
         with pytest.raises(testing.ActionFailed):
             ctx.run(ctx.on.action("rpc-cache-refresh"), state_in)
+
+
+NOVA_CONF = "/etc/nova/nova.conf"
+VALKEY_CA_FILE = "/etc/nova/distributed-cache-ca.pem"
+VALKEY_CA = (
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIBvalkeytestca\n"
+    "-----END CERTIFICATE-----"
+)
+
+
+def _cache_section(state_out, ctx, container: str) -> dict:
+    """Return the [cache] section of nova.conf rendered in a container."""
+    path = assert_config_file_exists(state_out, ctx, container, NOVA_CONF)
+    # Keep [DEFAULT] keys out of the section so "not in" checks stay exact.
+    parser = configparser.RawConfigParser(
+        strict=False, default_section="__unused__"
+    )
+    parser.read_string(path.read_text())
+    return dict(parser["cache"])
+
+
+def _ca_file(state_out, ctx, container: str) -> str:
+    """Return the Valkey CA file rendered in a container."""
+    path = assert_config_file_exists(state_out, ctx, container, VALKEY_CA_FILE)
+    return path.read_text().strip()
+
+
+def _complete_state(*extra_relations, extra_secrets=()) -> testing.State:
+    return testing.State(
+        leader=True,
+        relations=_all_relations() + list(extra_relations),
+        containers=_all_containers(),
+        secrets=_all_secrets() + list(extra_secrets),
+    )
+
+
+class TestDistributedCache:
+    """Optional distributed-cache (Valkey) relation renders oslo.cache."""
+
+    def test_no_relation_no_cache_backend(self, ctx):
+        """Without the relation no cache backend is configured."""
+        state_out = ctx.run(ctx.on.config_changed(), _complete_state())
+
+        assert state_out.unit_status == testing.ActiveStatus("")
+        for container in CONTAINERS:
+            cache = _cache_section(state_out, ctx, container)
+            assert "backend" not in cache
+            assert "enabled" not in cache
+            assert _ca_file(state_out, ctx, container) == ""
+
+    def test_relation_tls_off_direct_backend(self, ctx):
+        """Client TLS off → direct connection to the primary Service."""
+        state_in = _complete_state(
+            valkey_relation_complete(),
+            extra_secrets=[valkey_credentials_secret()],
+        )
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        assert state_out.unit_status == testing.ActiveStatus("")
+        for container in CONTAINERS:
+            cache = _cache_section(state_out, ctx, container)
+            assert cache["enabled"] == "true"
+            assert cache["backend"] == "dogpile.cache.redis"
+            assert (
+                cache["redis_server"]
+                == "valkey-primary.m.svc.cluster.local:6379"
+            )
+            assert cache["username"] == "relation-5-abc"
+            assert cache["password"] == "s3cret"
+            assert "redis_sentinels" not in cache
+            assert "tls_enabled" not in cache
+            assert _ca_file(state_out, ctx, container) == ""
+
+    def test_relation_tls_on_sentinel_backend(self, ctx):
+        """Client TLS on → Sentinel discovery and the CA in every container."""
+        state_in = _complete_state(
+            valkey_relation_complete(tls=True, tls_ca=VALKEY_CA),
+            extra_secrets=[valkey_credentials_secret()],
+        )
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        assert state_out.unit_status == testing.ActiveStatus("")
+        for container in CONTAINERS:
+            cache = _cache_section(state_out, ctx, container)
+            assert cache["backend"] == "dogpile.cache.redis_sentinel"
+            assert cache["redis_sentinels"] == ",".join(
+                f"valkey-{i}.valkey-endpoints.m.svc.cluster.local:26380"
+                for i in range(3)
+            )
+            assert cache["redis_sentinel_service_name"] == "primary"
+            assert cache["tls_enabled"] == "true"
+            assert cache["tls_cafile"] == VALKEY_CA_FILE
+            assert "redis_server" not in cache
+            assert _ca_file(state_out, ctx, container) == VALKEY_CA
+
+    def test_requests_acl_key_pattern(self, ctx):
+        """Leader requests the whole keyspace and the secrets.
+
+        oslo.cache hashes its keys, so a per-app prefix cannot match.
+        """
+        relation = testing.Relation(
+            endpoint="distributed-cache", remote_app_name="valkey"
+        )
+        state_in = _complete_state(relation)
+        state_out = ctx.run(ctx.on.relation_created(relation), state_in)
+
+        data = state_out.get_relation(relation.id).local_app_data
+        assert data["database"] == "*"
+        assert "requested-secrets" in data
+
+    def test_relation_without_credentials_waits(self, ctx):
+        """Endpoints without credentials → waiting, no backend rendered."""
+        relation = valkey_relation_complete()
+        data = dict(relation.remote_app_data)
+        del data["secret-user"]
+        relation = dataclasses.replace(relation, remote_app_data=data)
+        state_out = ctx.run(ctx.on.config_changed(), _complete_state(relation))
+
+        assert state_out.unit_status == testing.WaitingStatus(
+            "(distributed-cache) integration incomplete"
+        )
