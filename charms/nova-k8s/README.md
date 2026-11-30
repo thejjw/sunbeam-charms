@@ -46,6 +46,15 @@ nova-k8s requires the following relations:
 `ingress-internal`: To expose service on underlying internal network
 `ingress-public`: To expose service on public network
 
+nova-k8s also supports the following optional relation:
+
+`distributed-cache`: Connects Nova's oslo.cache to Valkey (interface
+`valkey_client`) as a shared cache for all Nova units and services. When
+Valkey client TLS is enabled, the primary is discovered through Sentinel and
+the Valkey CA is written to `/etc/nova/distributed-cache-ca.pem`; otherwise
+Nova connects directly to the Valkey primary service. Without this relation
+no cache backend is configured.
+
 ## OCI Images
 
 The charm by default uses following images:

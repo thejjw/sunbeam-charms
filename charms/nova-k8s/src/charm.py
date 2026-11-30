@@ -66,6 +66,24 @@ NOVA_METADATA_PORT = 8775
 NOVA_METADATA_INGRESS_SUFFIX = "-metadata"
 
 
+def _distributed_cache_ca_config(
+    charm: "NovaOperatorCharm",
+) -> sunbeam_core.ContainerConfigFile:
+    """CA of the Valkey distributed cache, referenced from [cache] tls_cafile.
+
+    nova.conf is rendered into every Nova container, so each one needs the
+    file. It is kept out of ca-bundle.pem, which comes from receive-ca-cert
+    and feeds the system trust store. The file is empty when client TLS is
+    off or the relation is absent.
+    """
+    return sunbeam_core.ContainerConfigFile(
+        charm.distributed_cache.ca_file_path,
+        "root",
+        "nova",
+        0o640,
+    )
+
+
 @sunbeam_tracing.trace_type
 class NovaWSGIPebbleHandler(sunbeam_chandlers.WSGIPebbleHandler):
     """Pebble handler for Nova API container."""
@@ -258,6 +276,7 @@ class NovaSchedulerPebbleHandler(sunbeam_chandlers.ServicePebbleHandler):
                 "nova",
                 0o640,
             ),
+            _distributed_cache_ca_config(self.charm),
         ]
 
     @property
@@ -321,6 +340,7 @@ class NovaConductorPebbleHandler(sunbeam_chandlers.ServicePebbleHandler):
                 "nova",
                 0o640,
             ),
+            _distributed_cache_ca_config(self.charm),
         ]
 
 
@@ -369,6 +389,7 @@ class NovaSpiceProxyPebbleHandler(sunbeam_chandlers.ServicePebbleHandler):
                 "nova",
                 0o640,
             ),
+            _distributed_cache_ca_config(self.charm),
         ]
 
     @property
@@ -588,6 +609,11 @@ class NovaOperatorCharm(sunbeam_charm.OSBaseOperatorAPICharm):
         return "nova"
 
     @property
+    def distributed_cache_ca_file_path(self) -> str:
+        """Render the Valkey CA next to nova.conf, not in /etc/nova-api."""
+        return "/etc/nova/distributed-cache-ca.pem"
+
+    @property
     def service_endpoints(self):
         """Service endpoints for Nova."""
         return [
@@ -800,6 +826,7 @@ class NovaOperatorCharm(sunbeam_charm.OSBaseOperatorAPICharm):
             sunbeam_core.ContainerConfigFile(
                 "/root/cell_create_wrapper.sh", "root", "root", 0o755
             ),
+            _distributed_cache_ca_config(self),
         ]
         return _cconfigs
 
