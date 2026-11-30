@@ -389,6 +389,12 @@ class IronicConductorOperatorCharm(sunbeam_charm.OSBaseOperatorCharmK8S):
                 self.service_group,
                 0o644,
             ),
+            sunbeam_core.ContainerConfigFile(
+                "/usr/local/share/ca-certificates/ca-bundle.pem",
+                self.service_user,
+                self.service_group,
+                0o640,
+            ),
         ]
         return _cconfigs
 
