@@ -17,6 +17,7 @@
 """Scenario (ops.testing state-transition) tests for sunbeam-clusterd."""
 
 import datetime
+import logging
 import os
 from types import (
     SimpleNamespace,
@@ -56,6 +57,8 @@ from ops_sunbeam.test_utils_scenario import (
     certificates_relation_complete,
     tracing_relation_complete,
 )
+
+_REAL_CLUSTERD_CLIENT = clusterd_module.ClusterdClient
 
 
 def _generate_cert(not_after: datetime.datetime) -> str:
@@ -247,6 +250,43 @@ class TestPublishCertsToPeers:
         SunbeamClusterdCharm._publish_certs_to_peers(charm_stub, {"cert": "x"})
         charm_stub.app.add_secret.assert_called_once()
         assert app_data["cluster-certs-secret-id"] == "secret-new"
+
+
+class TestNoSecretsInLogs:
+    """Request bodies, responses and snap setting values are never logged."""
+
+    def _client(self):
+        client = _REAL_CLUSTERD_CLIENT("/tmp/clusterd.sock")
+        response = MagicMock(status_code=200, text='{"metadata": "TOKEN"}')
+        response.json.return_value = {"metadata": "TOKEN"}
+        client._session = MagicMock()
+        client._session.request.return_value = response
+        return client
+
+    def test_set_certs_does_not_log_key(self, caplog):
+        """The cluster private key is not logged; the request path is."""
+        caplog.set_level(logging.DEBUG)
+        self._client().set_certs(ca="CA", cert="CERT", key="PRIVATE-KEY")
+        assert "certificates/cluster" in caplog.text
+        assert "PRIVATE-KEY" not in caplog.text
+
+    def test_join_tokens_not_logged(self, caplog):
+        """Neither the generated nor the submitted join token is logged."""
+        caplog.set_level(logging.DEBUG)
+        client = self._client()
+        client.generate_token("sunbeam-clusterd-1")
+        client.join("sunbeam-clusterd-1", "10.0.0.1:7000", "TOKEN")
+        assert "control/tokens" in caplog.text
+        assert "TOKEN" not in caplog.text
+
+    def test_set_snap_data_logs_keys_not_values(self, caplog):
+        """Changed snap settings are logged by name only."""
+        caplog.set_level(logging.DEBUG)
+        SunbeamClusterdCharm.set_snap_data(
+            SimpleNamespace(), {"daemon.debug": "VALUE"}
+        )
+        assert "daemon.debug" in caplog.text
+        assert "VALUE" not in caplog.text
 
 
 class TestConfigureCertificatesFallback:
