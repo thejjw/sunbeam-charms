@@ -648,6 +648,15 @@ class HeatOperatorCharm(sunbeam_charm.OSBaseOperatorAPICharm):
                 self.service_group,
                 0o640,
             ),
+            sunbeam_core.ContainerConfigFile(
+                # CA of the Valkey distributed cache, referenced from
+                # [cache] tls_cafile. Kept out of ca-bundle.pem, which feeds
+                # the system trust store from the receive-ca-cert relation.
+                self.distributed_cache.ca_file_path,
+                "root",
+                self.service_group,
+                0o640,
+            ),
         ]
 
     def heat_api_cfn_container_configs(self):
@@ -673,6 +682,15 @@ class HeatOperatorCharm(sunbeam_charm.OSBaseOperatorAPICharm):
             ),
             sunbeam_core.ContainerConfigFile(
                 "/usr/local/share/ca-certificates/ca-bundle.pem",
+                "root",
+                self.service_group,
+                0o640,
+            ),
+            sunbeam_core.ContainerConfigFile(
+                # CA of the Valkey distributed cache, referenced from
+                # [cache] tls_cafile. Kept out of ca-bundle.pem, which feeds
+                # the system trust store from the receive-ca-cert relation.
+                self.distributed_cache.ca_file_path,
                 "root",
                 self.service_group,
                 0o640,

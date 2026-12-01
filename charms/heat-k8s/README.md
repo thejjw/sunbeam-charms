@@ -56,6 +56,15 @@ heat-k8s requires the following relations:
 `ingress-public`: To expose service on public network
 `amqp`: To connect to Rabbitmq
 
+heat-k8s also supports the following optional relation:
+
+`distributed-cache`: Connects Heat's oslo.cache to Valkey (interface
+`valkey_client`) as a shared cache for all Heat units and services. When
+Valkey client TLS is enabled, the primary is discovered through Sentinel and
+the Valkey CA is written to `/etc/heat/distributed-cache-ca.pem`; otherwise
+Heat connects directly to the Valkey primary service. Without this relation
+no cache backend is configured.
+
 ## OCI Images
 
 The charm by default uses following images:

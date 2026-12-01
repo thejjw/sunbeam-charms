@@ -30,6 +30,8 @@ workers = 4
 bind_port = 8000
 workers = 4
 
+{% include "parts/section-oslo-cache" %}
+
 {% include "parts/section-oslo-messaging-rabbit" %}
 
 [audit_middleware_notifications]

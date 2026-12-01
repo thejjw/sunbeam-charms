@@ -16,6 +16,7 @@
 
 """Scenario (ops.testing state-transition) tests for heat-k8s."""
 
+import configparser
 import dataclasses
 from pathlib import (
     Path,
@@ -32,6 +33,8 @@ from ops_sunbeam.test_utils_scenario import (
     assert_unit_status,
     k8s_container,
     mandatory_relations_from_charmcraft,
+    valkey_credentials_secret,
+    valkey_relation_complete,
 )
 
 CHARM_ROOT = Path(__file__).parents[2]
@@ -230,3 +233,169 @@ class TestRelationBrokenBlocksOrWaits:
         assert_relation_broken_causes_blocked_or_waiting(
             ctx, complete_state, relation_endpoint
         )
+
+
+# heat-api and heat-engine read heat.conf; heat-api-cfn only gets its own
+# heat-api-cfn.conf, so both files must carry the [cache] section.
+HEAT_CONFS = {
+    "heat-api": "/etc/heat/heat.conf",
+    "heat-api-cfn": "/etc/heat/heat-api-cfn.conf",
+    "heat-engine": "/etc/heat/heat.conf",
+}
+VALKEY_CA_FILE = "/etc/heat/distributed-cache-ca.pem"
+VALKEY_CA = (
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIBvalkeytestca\n"
+    "-----END CERTIFICATE-----"
+)
+
+
+def _cache_section(state_out, ctx, container: str) -> dict:
+    """Return the [cache] section of the conf file rendered in a container."""
+    path = assert_config_file_exists(
+        state_out, ctx, container, HEAT_CONFS[container]
+    )
+    # Keep [DEFAULT] keys out of the section so "not in" checks stay exact.
+    parser = configparser.RawConfigParser(
+        strict=False, default_section="__unused__"
+    )
+    parser.read_string(path.read_text())
+    return dict(parser["cache"])
+
+
+def _ca_file(state_out, ctx, container: str) -> str:
+    """Return the Valkey CA file rendered in a container."""
+    path = assert_config_file_exists(state_out, ctx, container, VALKEY_CA_FILE)
+    return path.read_text().strip()
+
+
+def _with_valkey(state, relation, secrets=(valkey_credentials_secret(),)):
+    """Return a copy of state with the Valkey relation and secrets added."""
+    return dataclasses.replace(
+        state,
+        relations=[*state.relations, relation],
+        secrets=[*state.secrets, *secrets],
+    )
+
+
+def _without(relation, key):
+    """Return a copy of the relation with a remote app data key removed."""
+    data = dict(relation.remote_app_data)
+    del data[key]
+    return dataclasses.replace(relation, remote_app_data=data)
+
+
+class TestDistributedCache:
+    """Optional distributed-cache (Valkey) relation renders oslo.cache."""
+
+    def test_no_relation_no_cache_backend(self, ctx, complete_state):
+        """Without the relation no cache backend is configured."""
+        state_out = ctx.run(ctx.on.config_changed(), complete_state)
+
+        assert state_out.unit_status == testing.ActiveStatus("")
+        for container in HEAT_CONFS:
+            assert _cache_section(state_out, ctx, container) == {}
+            assert _ca_file(state_out, ctx, container) == ""
+
+    def test_relation_tls_off_direct_backend(self, ctx, complete_state):
+        """Client TLS off → direct connection to the primary Service."""
+        state_in = _with_valkey(complete_state, valkey_relation_complete())
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        assert state_out.unit_status == testing.ActiveStatus("")
+        for container in HEAT_CONFS:
+            assert _cache_section(state_out, ctx, container) == {
+                "enabled": "true",
+                "backend": "dogpile.cache.redis",
+                "redis_server": "valkey-primary.m.svc.cluster.local:6379",
+                "username": "relation-5-abc",
+                "password": "s3cret",
+            }
+            assert _ca_file(state_out, ctx, container) == ""
+
+    def test_relation_tls_on_sentinel_backend(self, ctx, complete_state):
+        """Client TLS on → Sentinel discovery and the CA in every container."""
+        relation = valkey_relation_complete(tls=True, tls_ca=VALKEY_CA)
+        state_in = _with_valkey(complete_state, relation)
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        assert state_out.unit_status == testing.ActiveStatus("")
+        for container in HEAT_CONFS:
+            assert _cache_section(state_out, ctx, container) == {
+                "enabled": "true",
+                "backend": "dogpile.cache.redis_sentinel",
+                "redis_sentinels": ",".join(
+                    f"valkey-{i}.valkey-endpoints.m.svc.cluster.local:26380"
+                    for i in range(3)
+                ),
+                "redis_sentinel_service_name": "primary",
+                "username": "relation-5-abc",
+                "password": "s3cret",
+                "tls_enabled": "true",
+                "tls_cafile": VALKEY_CA_FILE,
+            }
+            assert _ca_file(state_out, ctx, container) == VALKEY_CA
+
+    def test_requests_acl_key_pattern(self, ctx, complete_state):
+        """Leader requests the whole keyspace and the secrets.
+
+        oslo.cache hashes its keys, so a per-app prefix cannot match.
+        """
+        relation = testing.Relation(
+            endpoint="distributed-cache", remote_app_name="valkey"
+        )
+        state_in = dataclasses.replace(
+            complete_state, relations=[*complete_state.relations, relation]
+        )
+        state_out = ctx.run(ctx.on.relation_created(relation), state_in)
+
+        data = state_out.get_relation(relation.id).local_app_data
+        assert data["database"] == "*"
+        assert "requested-secrets" in data
+
+    @pytest.mark.parametrize("missing", ["secret-user", "endpoints"])
+    def test_relation_incomplete_waits(self, ctx, complete_state, missing):
+        """Endpoints or credentials not published → waiting, no backend."""
+        relation = _without(valkey_relation_complete(), missing)
+        state_in = _with_valkey(complete_state, relation)
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        assert state_out.unit_status == testing.WaitingStatus(
+            "(distributed-cache) integration incomplete"
+        )
+        for container in HEAT_CONFS:
+            assert _cache_section(state_out, ctx, container) == {}
+
+    @pytest.mark.parametrize(
+        "secrets",
+        [
+            pytest.param((), id="secret-not-found"),
+            pytest.param(
+                (
+                    dataclasses.replace(
+                        valkey_credentials_secret(),
+                        latest_content={"username": "relation-5-abc"},
+                    ),
+                ),
+                id="password-missing",
+            ),
+        ],
+    )
+    def test_unreadable_credentials_no_backend(
+        self, ctx, complete_state, secrets
+    ):
+        """Credentials secret missing or incomplete → no backend rendered."""
+        state_in = _with_valkey(
+            complete_state, valkey_relation_complete(), secrets
+        )
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        # The handler is ready (endpoints and secret-user are published),
+        # so the unit stays active and only the backend is left out.
+        assert state_out.unit_status == testing.ActiveStatus("")
+        for container in HEAT_CONFS:
+            assert _cache_section(state_out, ctx, container) == {}
+
+    def test_distributed_cache_is_optional(self):
+        """The relation must never be treated as mandatory."""
+        assert "distributed-cache" not in MANDATORY_RELATIONS
