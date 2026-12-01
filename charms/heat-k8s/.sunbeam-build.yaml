@@ -10,6 +10,7 @@ internal-libraries:
   - charms.keystone_k8s.v1.identity_service
   - charms.keystone_k8s.v0.identity_resource
 templates:
+  - distributed-cache-ca.pem.j2
   - parts/section-database
   - parts/database-connection
   - parts/database-connection-settings
@@ -17,5 +18,6 @@ templates:
   - parts/identity-data
   - parts/section-trustee
   - parts/section-oslo-middleware
+  - parts/section-oslo-cache
   - parts/section-oslo-messaging-rabbit
   - ca-bundle.pem.j2
