@@ -1,0 +1,11 @@
+Code-Review+2: Ahmad Hassan <ahmad.hassan@canonical.com>
+Code-Review+2: Hemanth Nakkina <hemanth.nakkina@canonical.com>
+Workflow+1: Hemanth Nakkina <hemanth.nakkina@canonical.com>
+Backport-Candidate+2: Ahmad Hassan <ahmad.hassan@canonical.com>
+Verified+2: Zuul
+Submitted-by: Zuul
+Submitted-at: Tue, 01 Dec 2026 06:24:11 +0000
+Reviewed-on: https://review.opendev.org/c/openstack/sunbeam-charms/+/1017873
+Comments-Total: 1
+Project: openstack/sunbeam-charms
+Branch: refs/heads/main
