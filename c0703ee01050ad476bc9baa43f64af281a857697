@@ -86,6 +86,24 @@
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "340cb61b_5e2a44ae",
+        "filename": "charms/openstack-hypervisor/src/charm.py",
+        "patchSetId": 5
+      },
+      "lineNbr": 1356,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-01T20:38:17Z",
+      "side": 1,
+      "message": "Fixed in patchset 8. Pruning now follows `self.mode.relations[\"ceph-access\"]`, related-but-incomplete entries are left untouched, and the `AttributeError` path no longer prunes while a relation exists (`test_handler_not_ready_keeps_related_entries`)",
+      "parentUuid": "6aa4dc65_1c5de9f5",
+      "revId": "c0703ee01050ad476bc9baa43f64af281a857697",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "7e13cce0_5bb677d1",
@@ -122,6 +140,42 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "f1540ee4_61b59cbd",
+        "filename": "charms/openstack-hypervisor/src/charm.py",
+        "patchSetId": 5
+      },
+      "lineNbr": 1357,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-01T20:38:17Z",
+      "side": 1,
+      "message": "The full-value log comes from the hypervisor\u0027s `set_snap_data` override and predates this change (comes from `123b9af8 2023-04-21 Liam Young \u003cliam.young@canonical.com\u003e Add snap optimisations`). It also leaks the Keystone password, RabbitMQ URL (which embeds the RabbitMQ password), TLS keys, and the existing `compute.rbd-key`, not just the new `ceph-access` keys. \n\nThis needs to be fixed on main, as its own change. I wrote up a change to copy how `ops_sunbeam` already handles this: by logging keys only, no values.\n\nhttps://review.opendev.org/c/openstack/sunbeam-charms/+/1018283",
+      "parentUuid": "7e13cce0_5bb677d1",
+      "revId": "c0703ee01050ad476bc9baa43f64af281a857697",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d3fa30d0_77e84fd5",
+        "filename": "charms/openstack-hypervisor/src/charm.py",
+        "patchSetId": 5
+      },
+      "lineNbr": 1357,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-01T20:38:17Z",
+      "side": 1,
+      "message": "There is no need for a guard here. The snap\u0027s configure hook only reads the namespaces it names (`_get_configure_context` and `_configure_ceph` in `hooks.py` read compute and the other listed groups), so a snap without #235 ignores `ceph-access.*` rather than failing. \n\nAn upgraded compute keeps working through its existing `compute.rbd-*` settings. \n\nA fresh compute no longer gets `compute.rbd-*` (see the comment on _legacy_rbd_settings), so with an older snap it would have no libvirt secret and RBD attachments would fail on it. Therefore, **#235 needs to be in the snap channel this charm installs (2026.2/edge by default) before this change merges**.\n\nWe could work around this, but that affects other parts of this change and seems unnecessary just to avoid a merge dependency.",
+      "parentUuid": "8b3de7cd_81414fd4",
+      "revId": "c0703ee01050ad476bc9baa43f64af281a857697",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "60f34107_4d0ffe92",
         "filename": "charms/openstack-hypervisor/src/charm.py",
         "patchSetId": 5
@@ -133,6 +187,24 @@
       "writtenOn": "2026-11-19T21:11:17Z",
       "side": 1,
       "message": "A backend can drop out of backends while its relation still exists, for example when the Juju secret lookup returns SecretNotFoundError. This unsets the snap entry and can lead to deletion of a working libvirt secret. Can we keep the last applied value while credentials are unavailable and prune only when the relation is gone?\n\nhttps://review.opendev.org/c/openstack/sunbeam-charms/+/1009338/5/charms/storage/cinder-volume-ceph/lib/charms/cinder_volume_ceph/v0/ceph_access.py#204\nhttps://github.com/canonical/snap-openstack-hypervisor/blob/3390e7b000d2b84e95099a1681df171d752571c3/openstack_hypervisor/hooks.py#L2331",
+      "revId": "c0703ee01050ad476bc9baa43f64af281a857697",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c770fdd2_318dbf41",
+        "filename": "charms/openstack-hypervisor/src/charm.py",
+        "patchSetId": 5
+      },
+      "lineNbr": 1361,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-01T20:38:17Z",
+      "side": 1,
+      "message": "Done in patchset 8. Pruning is now keyed on the relation, not on creds; a `ceph-access.\u003capp\u003e` entry is unset only when that application has no `ceph-access` relation left (`self.model.relations`, which already excludes the departing relation during `relation-broken`). While a backend is related but its creds cannot be read (`SecretNotFoundError`), its key it left out of the settings passed to `set_snap_data`, to the last applied entry and its libvirt secret stay in place.\n\nTests: `test_related_backend_without_credentials_is_kept` and `test_handler_not_ready_keeps_related_entries`",
+      "parentUuid": "60f34107_4d0ffe92",
       "revId": "c0703ee01050ad476bc9baa43f64af281a857697",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
@@ -150,6 +222,24 @@
       "writtenOn": "2026-11-19T21:11:17Z",
       "side": 1,
       "message": "On a fresh compute, the first relation can be external. This also stores its key and UUID in compute.rbd-*, so removing the per-app entry leaves the UUID in the snap’s desired set. Can we preserve existing legacy settings without promoting a new external backend into them?\n\nhttps://github.com/canonical/snap-openstack-hypervisor/blob/3390e7b000d2b84e95099a1681df171d752571c3/openstack_hypervisor/hooks.py#L2312",
+      "revId": "c0703ee01050ad476bc9baa43f64af281a857697",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b78be1a2_f88ed3a5",
+        "filename": "charms/openstack-hypervisor/src/charm.py",
+        "patchSetId": 5
+      },
+      "lineNbr": 1384,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-01T20:38:17Z",
+      "side": 1,
+      "message": "Done in patchset 8. `_legacy_rbd_settings` no longer creates `compute.rbd-*` settings; it only keeps existing ones current (`compute.rbd-key` follows rotation of the backend that owns `compute.rbd-secret-uuid`). Thos settings now exist only on computes upgraded from a single-backend charm, so no new backend, external or not, is ever promoted into them, and removing a backend\u0027s relation removes its UUID from the snap\u0027s desired secrets.\n\nTests: `test_fresh_compute_does_not_create_legacy_rbd` and\n`test_fresh_compute_external_backend_added_then_removed` (fresh compute,\nexternal first backend, then the relation is removed and its entry is\nunset with no compute.* settings left behind).",
+      "parentUuid": "84a04387_73f7773d",
       "revId": "c0703ee01050ad476bc9baa43f64af281a857697",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }

@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d79e805e_c18538d1",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 8
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-01T20:38:17Z",
+      "side": 1,
+      "message": "Thanks for the reviews, however I would prefer human insight on my code (AI assisted or not) rather than the reviewers just serving as a meat proxy for the LLMs.\n\nAddressed all concerns to the best of my ability. An existing bug was discovered in my investigation and a merge dependency created. These two critical items prevent me from being able to fully resolve all of these issues.",
+      "revId": "4749dd09fe8d2484557b175e5e2f6770b7929cd1",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
