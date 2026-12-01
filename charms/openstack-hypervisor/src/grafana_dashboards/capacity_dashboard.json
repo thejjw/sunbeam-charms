@@ -99,7 +99,7 @@
             "uid": "${prometheusds}"
           },
           "editorMode": "code",
-          "expr": "min((sum by (agent_hostname) (node_filesystem_size_bytes{agent_hostname=~\"$agent_hostname\", device=~\"/dev/.*\"} * ($resource_usage_threshold / 100) - (node_filesystem_size_bytes{agent_hostname=~\"$agent_hostname\", device=~\"/dev/.*\"}-node_filesystem_avail_bytes{agent_hostname=~\"$agent_hostname\", device=~\"/dev/.*\"}))) \n/ \n((sum by (agent_hostname) (delta((node_filesystem_size_bytes{agent_hostname=~\"$agent_hostname\", device=~\"/dev/.*\"}-node_filesystem_avail_bytes{agent_hostname=~\"$agent_hostname\", device=~\"/dev/.*\"})[${days_of_estimation}d:])) > 0) / $days_of_estimation))",
+          "expr": "min((sum by (instance) (node_filesystem_size_bytes{instance=~\"$instance\", device=~\"/dev/.*\"} * ($resource_usage_threshold / 100) - (node_filesystem_size_bytes{instance=~\"$instance\", device=~\"/dev/.*\"}-node_filesystem_avail_bytes{instance=~\"$instance\", device=~\"/dev/.*\"}))) \n/ \n((sum by (instance) (delta((node_filesystem_size_bytes{instance=~\"$instance\", device=~\"/dev/.*\"}-node_filesystem_avail_bytes{instance=~\"$instance\", device=~\"/dev/.*\"})[${days_of_estimation}d:])) > 0) / $days_of_estimation))",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -198,7 +198,7 @@
             "uid": "${prometheusds}"
           },
           "editorMode": "code",
-          "expr": "100 - ((sum by (agent_hostname)(node_filesystem_avail_bytes{agent_hostname=~\"$agent_hostname\", fstype!=\"tmpfs\"} / 1024^3 )\n/\nsum by (agent_hostname) (node_filesystem_size_bytes{agent_hostname=~\"$agent_hostname\", fstype!=\"tmpfs\"} / 1024^3 )) * 100)",
+          "expr": "100 - ((sum by (instance)(node_filesystem_avail_bytes{instance=~\"$instance\", fstype!=\"tmpfs\"} / 1024^3 )\n/\nsum by (instance) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\"} / 1024^3 )) * 100)",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -300,7 +300,7 @@
             "uid": "${prometheusds}"
           },
           "editorMode": "code",
-          "expr": "((sum(((node_memory_MemUsed_percentage{agent_hostname=~\"$agent_hostname\"}/100) * on(agent_hostname) node_memory_MemTotal_bytes{agent_hostname=~\"$agent_hostname\"}))) / (sum(node_memory_MemTotal_bytes{agent_hostname=~\"$agent_hostname\"}))) * 100",
+          "expr": "((sum(((node_memory_MemUsed_percentage{instance=~\"$instance\"}/100) * on(instance) node_memory_MemTotal_bytes{instance=~\"$instance\"}))) / (sum(node_memory_MemTotal_bytes{instance=~\"$instance\"}))) * 100",
           "legendFormat": "Total memory used",
           "range": true,
           "refId": "A"
@@ -311,7 +311,7 @@
             "uid": "${prometheusds}"
           },
           "editorMode": "code",
-          "expr": "((sum((node_memory_HugePages_Total{agent_hostname=~\"$agent_hostname\"} * node_memory_Hugepagesize_bytes{agent_hostname=~\"$agent_hostname\"}) / 1024^3)) / (sum(node_memory_MemTotal_bytes{agent_hostname=~\"$agent_hostname\"} / 1024^3))) * 100",
+          "expr": "((sum((node_memory_HugePages_Total{instance=~\"$instance\"} * node_memory_Hugepagesize_bytes{instance=~\"$instance\"}) / 1024^3)) / (sum(node_memory_MemTotal_bytes{instance=~\"$instance\"} / 1024^3))) * 100",
           "hide": false,
           "legendFormat": "Memory assigned to hugepages",
           "range": true,
@@ -323,7 +323,7 @@
             "uid": "${prometheusds}"
           },
           "editorMode": "code",
-          "expr": "((sum((node_memory_HugePages_Total{agent_hostname=~\"$agent_hostname\"} * node_memory_Hugepagesize_bytes{agent_hostname=~\"$agent_hostname\"} - node_memory_HugePages_Free{agent_hostname=~\"$agent_hostname\"} * node_memory_Hugepagesize_bytes{agent_hostname=~\"$agent_hostname\"}) / 1024^3)) / (sum(node_memory_MemTotal_bytes{agent_hostname=~\"$agent_hostname\"} / 1024^3))) * 100",
+          "expr": "((sum((node_memory_HugePages_Total{instance=~\"$instance\"} * node_memory_Hugepagesize_bytes{instance=~\"$instance\"} - node_memory_HugePages_Free{instance=~\"$instance\"} * node_memory_Hugepagesize_bytes{instance=~\"$instance\"}) / 1024^3)) / (sum(node_memory_MemTotal_bytes{instance=~\"$instance\"} / 1024^3))) * 100",
           "hide": false,
           "legendFormat": "Used hugepages memory",
           "range": true,
@@ -423,7 +423,7 @@
             "uid": "${prometheusds}"
           },
           "editorMode": "code",
-          "expr": "(1 - avg by (agent_hostname)(rate(node_cpu_seconds_total{agent_hostname=~\"$agent_hostname\", mode=\"idle\"}[5m]))) * 100",
+          "expr": "(1 - avg by (instance)(rate(node_cpu_seconds_total{instance=~\"$instance\", mode=\"idle\"}[5m]))) * 100",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -490,7 +490,7 @@
             "uid": "${prometheusds}"
           },
           "editorMode": "code",
-          "expr": "min((100 * ($resource_usage_threshold / 100) - (node_memory_MemUsed_percentage{agent_hostname=~\"$agent_hostname\"}))\n/ \n((delta((node_memory_MemUsed_percentage{agent_hostname=~\"$agent_hostname\"})[${days_of_estimation}d:]) > 0) / $days_of_estimation))",
+          "expr": "min((100 * ($resource_usage_threshold / 100) - (node_memory_MemUsed_percentage{instance=~\"$instance\"}))\n/ \n((delta((node_memory_MemUsed_percentage{instance=~\"$instance\"})[${days_of_estimation}d:]) > 0) / $days_of_estimation))",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -557,7 +557,7 @@
             "uid": "${prometheusds}"
           },
           "editorMode": "code",
-          "expr": "min(avg by (agent_hostname)(1*($resource_usage_threshold / 100) - (1 - avg(rate(node_cpu_seconds_total{agent_hostname=~\"$agent_hostname\", mode=\"idle\"}[5m]))))\n/\n(avg by (agent_hostname)(delta((1 - avg(rate(node_cpu_seconds_total{agent_hostname=~\"$agent_hostname\", mode=\"idle\"}[5m])))[${days_of_estimation}d:]) > 0 ) / $days_of_estimation ))",
+          "expr": "min(avg by (instance)(1*($resource_usage_threshold / 100) - (1 - avg(rate(node_cpu_seconds_total{instance=~\"$instance\", mode=\"idle\"}[5m]))))\n/\n(avg by (instance)(delta((1 - avg(rate(node_cpu_seconds_total{instance=~\"$instance\", mode=\"idle\"}[5m])))[${days_of_estimation}d:]) > 0 ) / $days_of_estimation ))",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -633,7 +633,7 @@
                 "uid": "${prometheusds}"
               },
               "editorMode": "code",
-              "expr": "(sum(node_filesystem_size_bytes{agent_hostname=\"$agent_hostname\", device=~\"/dev/.*\"} * ($resource_usage_threshold / 100) - (node_filesystem_size_bytes{agent_hostname=\"$agent_hostname\", device=~\"/dev/.*\"}-node_filesystem_avail_bytes{agent_hostname=\"$agent_hostname\", device=~\"/dev/.*\"}))) \n/ \n((sum(delta((node_filesystem_size_bytes{agent_hostname=\"$agent_hostname\", device=~\"/dev/.*\"}-node_filesystem_avail_bytes{agent_hostname=\"$agent_hostname\", device=~\"/dev/.*\"})[${days_of_estimation}d:])) > 0) / $days_of_estimation)",
+              "expr": "(sum(node_filesystem_size_bytes{instance=~\"$instance\", device=~\"/dev/.*\"} * ($resource_usage_threshold / 100) - (node_filesystem_size_bytes{instance=~\"$instance\", device=~\"/dev/.*\"}-node_filesystem_avail_bytes{instance=~\"$instance\", device=~\"/dev/.*\"}))) \n/ \n((sum(delta((node_filesystem_size_bytes{instance=~\"$instance\", device=~\"/dev/.*\"}-node_filesystem_avail_bytes{instance=~\"$instance\", device=~\"/dev/.*\"})[${days_of_estimation}d:])) > 0) / $days_of_estimation)",
               "legendFormat": "__auto",
               "range": true,
               "refId": "A"
@@ -731,7 +731,7 @@
                 "uid": "${prometheusds}"
               },
               "editorMode": "code",
-              "expr": "100 - ((node_filesystem_avail_bytes{agent_hostname=\"$agent_hostname\", fstype!=\"tmpfs\"} / 1024^3 )\n/\n(node_filesystem_size_bytes{agent_hostname=\"$agent_hostname\", fstype!=\"tmpfs\"} / 1024^3)) * 100",
+              "expr": "100 - ((node_filesystem_avail_bytes{instance=~\"$instance\", fstype!=\"tmpfs\"} / 1024^3 )\n/\n(node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\"} / 1024^3)) * 100",
               "legendFormat": "{{device}}",
               "range": true,
               "refId": "A"
@@ -832,7 +832,7 @@
                 "uid": "${prometheusds}"
               },
               "editorMode": "code",
-              "expr": "node_memory_MemUsed_percentage{agent_hostname=\"$agent_hostname\"}",
+              "expr": "node_memory_MemUsed_percentage{instance=~\"$instance\"}",
               "legendFormat": "Total memory used",
               "range": true,
               "refId": "A"
@@ -843,7 +843,7 @@
                 "uid": "${prometheusds}"
               },
               "editorMode": "code",
-              "expr": "((node_memory_HugePages_Total{agent_hostname=~\"$agent_hostname\"} * node_memory_Hugepagesize_bytes{agent_hostname=~\"$agent_hostname\"}) / (node_memory_MemTotal_bytes{agent_hostname=\"$agent_hostname\"})) * 100",
+              "expr": "((node_memory_HugePages_Total{instance=~\"$instance\"} * node_memory_Hugepagesize_bytes{instance=~\"$instance\"}) / (node_memory_MemTotal_bytes{instance=~\"$instance\"})) * 100",
               "hide": false,
               "legendFormat": "Memory assigned to hugepages",
               "range": true,
@@ -855,7 +855,7 @@
                 "uid": "${prometheusds}"
               },
               "editorMode": "code",
-              "expr": "(((node_memory_HugePages_Total{agent_hostname=~\"$agent_hostname\"} * node_memory_Hugepagesize_bytes{agent_hostname=~\"$agent_hostname\"}) - (node_memory_HugePages_Free{agent_hostname=~\"$agent_hostname\"} * node_memory_Hugepagesize_bytes{agent_hostname=~\"$agent_hostname\"})) / (node_memory_MemTotal_bytes{agent_hostname=\"$agent_hostname\"})) * 100",
+              "expr": "(((node_memory_HugePages_Total{instance=~\"$instance\"} * node_memory_Hugepagesize_bytes{instance=~\"$instance\"}) - (node_memory_HugePages_Free{instance=~\"$instance\"} * node_memory_Hugepagesize_bytes{instance=~\"$instance\"})) / (node_memory_MemTotal_bytes{instance=~\"$instance\"})) * 100",
               "hide": false,
               "legendFormat": "Used hugepages memory",
               "range": true,
@@ -954,7 +954,7 @@
                 "uid": "${prometheusds}"
               },
               "editorMode": "code",
-              "expr": "label_replace((1 - avg(rate(node_cpu_seconds_total{agent_hostname=\"$agent_hostname\",mode=\"idle\"}[5m]))) * 100, \"__name__\", \"$agent_hostname\", \"__name__\", \"\")",
+              "expr": "label_replace((1 - avg(rate(node_cpu_seconds_total{instance=~\"$instance\",mode=\"idle\"}[5m]))) * 100, \"__name__\", \"$instance\", \"__name__\", \"\")",
               "legendFormat": "__auto",
               "range": true,
               "refId": "A"
@@ -1020,7 +1020,7 @@
                 "uid": "${prometheusds}"
               },
               "editorMode": "code",
-              "expr": "(100 * ($resource_usage_threshold / 100) - (node_memory_MemUsed_percentage{agent_hostname=\"$agent_hostname\"}))\n/ \n((delta((node_memory_MemUsed_percentage{agent_hostname=\"$agent_hostname\"})[${days_of_estimation}d:]) > 0) / $days_of_estimation)",
+              "expr": "(100 * ($resource_usage_threshold / 100) - (node_memory_MemUsed_percentage{instance=~\"$instance\"}))\n/ \n((delta((node_memory_MemUsed_percentage{instance=~\"$instance\"})[${days_of_estimation}d:]) > 0) / $days_of_estimation)",
               "legendFormat": "__auto",
               "range": true,
               "refId": "A"
@@ -1086,7 +1086,7 @@
                 "uid": "${prometheusds}"
               },
               "editorMode": "code",
-              "expr": "avg(1*($resource_usage_threshold / 100) - (1 - avg(rate(node_cpu_seconds_total{agent_hostname=\"$agent_hostname\", mode=\"idle\"}[5m]))))\n/\n(avg(delta((1 - avg(rate(node_cpu_seconds_total{agent_hostname=\"$agent_hostname\", mode=\"idle\"}[5m])))[${days_of_estimation}d:]) > 0) / $days_of_estimation )",
+              "expr": "avg(1*($resource_usage_threshold / 100) - (1 - avg(rate(node_cpu_seconds_total{instance=~\"$instance\", mode=\"idle\"}[5m]))))\n/\n(avg(delta((1 - avg(rate(node_cpu_seconds_total{instance=~\"$instance\", mode=\"idle\"}[5m])))[${days_of_estimation}d:]) > 0) / $days_of_estimation )",
               "legendFormat": "__auto",
               "range": true,
               "refId": "A"
@@ -1096,9 +1096,9 @@
           "type": "stat"
         }
       ],
-      "repeat": "agent_hostname",
+      "repeat": "instance",
       "repeatDirection": "h",
-      "title": "Host - $agent_hostname",
+      "title": "Host - $instance",
       "type": "row"
     }
   ],
@@ -1264,15 +1264,15 @@
           "type": "prometheus",
           "uid": "${prometheusds}"
         },
-        "definition": "label_values(agent_hostname)",
+        "definition": "label_values(node_uname_info, instance)",
         "hide": 0,
         "includeAll": true,
         "label": "Hostname",
         "multi": true,
-        "name": "agent_hostname",
+        "name": "instance",
         "options": [],
         "query": {
-          "query": "label_values(agent_hostname)",
+          "query": "label_values(node_uname_info, instance)",
           "refId": "StandardVariableQuery"
         },
         "refresh": 1,
@@ -1408,7 +1408,7 @@
           "type": "prometheus",
           "uid": "${prometheusds}"
         },
-        "definition": "query_result(round(sum by (agent_hostname)(node_memory_MemTotal_bytes{agent_hostname=~\"$agent_hostname\"}) / 1024^3, 0.01))",
+        "definition": "query_result(round(sum by (instance)(node_memory_MemTotal_bytes{instance=~\"$instance\"}) / 1024^3, 0.01))",
         "hide": 2,
         "includeAll": false,
         "label": "Total memory",
@@ -1416,7 +1416,7 @@
         "name": "total_memory",
         "options": [],
         "query": {
-          "query": "query_result(round(sum by (agent_hostname)(node_memory_MemTotal_bytes{agent_hostname=~\"$agent_hostname\"}) / 1024^3, 0.01))",
+          "query": "query_result(round(sum by (instance)(node_memory_MemTotal_bytes{instance=~\"$instance\"}) / 1024^3, 0.01))",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
@@ -1435,7 +1435,7 @@
           "type": "prometheus",
           "uid": "${prometheusds}"
         },
-        "definition": "query_result(round(sum(node_memory_MemTotal_bytes{agent_hostname=~\"$agent_hostname\"}) / 1024^3, 0.1))",
+        "definition": "query_result(round(sum(node_memory_MemTotal_bytes{instance=~\"$instance\"}) / 1024^3, 0.1))",
         "hide": 2,
         "includeAll": false,
         "label": "Total memory across hosts",
@@ -1443,7 +1443,7 @@
         "name": "total_memory_aggregate",
         "options": [],
         "query": {
-          "query": "query_result(round(sum(node_memory_MemTotal_bytes{agent_hostname=~\"$agent_hostname\"}) / 1024^3, 0.1))",
+          "query": "query_result(round(sum(node_memory_MemTotal_bytes{instance=~\"$instance\"}) / 1024^3, 0.1))",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
@@ -1462,7 +1462,7 @@
           "type": "prometheus",
           "uid": "${prometheusds}"
         },
-        "definition": "query_result(round(sum by (agent_hostname)(node_filesystem_size_bytes{agent_hostname=~\"$agent_hostname\", fstype!=\"tmpfs\"} / 1024^3), 0.01))",
+        "definition": "query_result(round(sum by (instance)(node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\"} / 1024^3), 0.01))",
         "hide": 2,
         "includeAll": false,
         "label": "Total disk in a host",
@@ -1470,7 +1470,7 @@
         "name": "total_disk_machine",
         "options": [],
         "query": {
-          "query": "query_result(round(sum by (agent_hostname)(node_filesystem_size_bytes{agent_hostname=~\"$agent_hostname\", fstype!=\"tmpfs\"} / 1024^3), 0.01))",
+          "query": "query_result(round(sum by (instance)(node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\"} / 1024^3), 0.01))",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
@@ -1489,7 +1489,7 @@
           "type": "prometheus",
           "uid": "${prometheusds}"
         },
-        "definition": "query_result(round(sum(node_filesystem_size_bytes{agent_hostname=~\"$agent_hostname\", fstype!=\"tmpfs\"} / 1024^3), 0.01))",
+        "definition": "query_result(round(sum(node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\"} / 1024^3), 0.01))",
         "hide": 2,
         "includeAll": false,
         "label": "Total disk across hosts",
@@ -1497,7 +1497,7 @@
         "name": "total_disk_aggregate",
         "options": [],
         "query": {
-          "query": "query_result(round(sum(node_filesystem_size_bytes{agent_hostname=~\"$agent_hostname\", fstype!=\"tmpfs\"} / 1024^3), 0.01))",
+          "query": "query_result(round(sum(node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\"} / 1024^3), 0.01))",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
@@ -1516,7 +1516,7 @@
           "type": "prometheus",
           "uid": "${prometheusds}"
         },
-        "definition": "query_result(count(count(node_cpu_seconds_total{agent_hostname=~\"$agent_hostname\"}) without (mode,instance,job)) without (cpu))",
+        "definition": "query_result(count(count(node_cpu_seconds_total{instance=~\"$instance\"}) without (mode,job)) without (cpu))",
         "hide": 2,
         "includeAll": false,
         "label": "CPU count in a host",
@@ -1524,7 +1524,7 @@
         "name": "cpu_count",
         "options": [],
         "query": {
-          "query": "query_result(count(count(node_cpu_seconds_total{agent_hostname=~\"$agent_hostname\"}) without (mode,instance,job)) without (cpu))",
+          "query": "query_result(count(count(node_cpu_seconds_total{instance=~\"$instance\"}) without (mode,job)) without (cpu))",
           "refId": "StandardVariableQuery"
         },
         "refresh": 1,
@@ -1543,7 +1543,7 @@
           "type": "prometheus",
           "uid": "${prometheusds}"
         },
-        "definition": "query_result(sum(count(count(node_cpu_seconds_total{agent_hostname=~\"$agent_hostname\"}) without (mode,instance,job)) without (cpu)))",
+        "definition": "query_result(sum(count(count(node_cpu_seconds_total{instance=~\"$instance\"}) without (mode,job)) without (cpu)))",
         "hide": 2,
         "includeAll": false,
         "label": "CPU count across host",
@@ -1551,7 +1551,7 @@
         "name": "cpu_count_aggregate",
         "options": [],
         "query": {
-          "query": "query_result(sum(count(count(node_cpu_seconds_total{agent_hostname=~\"$agent_hostname\"}) without (mode,instance,job)) without (cpu)))",
+          "query": "query_result(sum(count(count(node_cpu_seconds_total{instance=~\"$instance\"}) without (mode,job)) without (cpu)))",
           "refId": "StandardVariableQuery"
         },
         "refresh": 1,
