@@ -16,6 +16,40 @@
       "message": "recheck transient opendev.org git clone failure",
       "revId": "da5f01aa02a52f7507df834aac24db28e65c366b",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "5fce3eee_ba296032",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 5
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 35761
+      },
+      "writtenOn": "2026-12-01T21:28:20Z",
+      "side": 1,
+      "message": "Overall looks fine, quick question",
+      "revId": "da5f01aa02a52f7507df834aac24db28e65c366b",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "81cc2f56_b58b4975",
+        "filename": "ops-sunbeam/ops_sunbeam/relation_handlers.py",
+        "patchSetId": 5
+      },
+      "lineNbr": 641,
+      "author": {
+        "id": 35761
+      },
+      "writtenOn": "2026-12-01T21:28:20Z",
+      "side": 1,
+      "message": "If we an\u0027t be ready without these values, shouldn\u0027t they be part of the `ready` property at L601?",
+      "revId": "da5f01aa02a52f7507df834aac24db28e65c366b",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
