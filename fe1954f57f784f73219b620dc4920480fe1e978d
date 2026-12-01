@@ -18,6 +18,23 @@
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "29f77f51_ca1c53aa",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 35761
+      },
+      "writtenOn": "2026-12-01T20:04:58Z",
+      "side": 1,
+      "message": "@himawan.winarto@canonical.com\n\nWhat\u0027s your plan on this change? If you don\u0027t plan on moving it forward, please abandon it.",
+      "revId": "fe1954f57f784f73219b620dc4920480fe1e978d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "dbeec990_b67cd412",
