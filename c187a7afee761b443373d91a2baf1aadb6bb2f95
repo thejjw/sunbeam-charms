@@ -16,6 +16,23 @@
       "message": "Basic E2E testing:\n\nhttps://gist.github.com/munirsidd/316f491f2e1723e07a4d16a43892efd6",
       "revId": "c187a7afee761b443373d91a2baf1aadb6bb2f95",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b8f7a772_14508398",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 10366
+      },
+      "writtenOn": "2026-12-01T06:02:32Z",
+      "side": 1,
+      "message": "LGTM",
+      "revId": "c187a7afee761b443373d91a2baf1aadb6bb2f95",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
