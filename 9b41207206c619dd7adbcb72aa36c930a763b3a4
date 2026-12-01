@@ -102,6 +102,24 @@
       "message": "recheck",
       "revId": "9b41207206c619dd7adbcb72aa36c930a763b3a4",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "cb3de1ca_c4e62a28",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38780
+      },
+      "writtenOn": "2026-12-01T05:29:37Z",
+      "side": 1,
+      "message": "Addressed in https://review.opendev.org/c/openstack/sunbeam-charms/+/1018162",
+      "parentUuid": "612d22fc_aae6ba5f",
+      "revId": "9b41207206c619dd7adbcb72aa36c930a763b3a4",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ],
   "submitRequirementResults": [
