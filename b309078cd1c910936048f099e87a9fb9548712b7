@@ -18,6 +18,24 @@
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "3d0655b7_209257cc",
+        "filename": "charms/ironic-conductor-k8s/src/charm.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 488,
+      "author": {
+        "id": 39659
+      },
+      "writtenOn": "2026-12-01T11:09:40Z",
+      "side": 1,
+      "message": "Done. _write_action_ca_bundle now reads the CA from self.receive_ca_cert.context() when the handler exists, so the action no longer builds all contexts and no longer touches the LoadBalancer lookup. Added test_action_does_not_build_all_contexts, which makes contexts() raise and checks the action still reaches the Keystone session step with no CA relation.",
+      "parentUuid": "083af648_8bbef709",
+      "revId": "b309078cd1c910936048f099e87a9fb9548712b7",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "466de743_69d59f8e",
@@ -31,6 +49,24 @@
       "writtenOn": "2026-12-01T08:42:44Z",
       "side": 1,
       "message": "Could the helper remove the file if writing or closing it fails? If that happens after `mkstemp()`, the helper raises before returning the path, so the caller\u0027s `finally` has nothing to unlink. I confirmed the file is left behind with an injected I/O error.",
+      "revId": "b309078cd1c910936048f099e87a9fb9548712b7",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "14a741fe_0b0f7a7c",
+        "filename": "charms/ironic-conductor-k8s/src/charm.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 500,
+      "author": {
+        "id": 39659
+      },
+      "writtenOn": "2026-12-01T11:09:40Z",
+      "side": 1,
+      "message": "Done. If writing the bundle fails after mkstemp(), the helper now unlinks the file before re-raising, so nothing is left behind. Added test_temp_file_removed_when_write_fails, which injects a write error and checks the temp directory is empty.",
+      "parentUuid": "466de743_69d59f8e",
       "revId": "b309078cd1c910936048f099e87a9fb9548712b7",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
