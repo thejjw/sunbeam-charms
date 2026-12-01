@@ -67,6 +67,7 @@ class CinderCephConfigurationContext(config_contexts.ConfigContext):
             "rbd_user": self.charm.app.name,
             "backend_name": backend_name,
             "backend_availability_zone": config("backend-availability-zone"),
+            "volume_dd_blocksize": config("volume-dd-blocksize"),
             "secret_uuid": self.charm.get_secret_uuid() or "unknown",
         }
 
@@ -170,6 +171,7 @@ class CinderVolumeCephOperatorCharm(charm.OSCinderVolumeDriverOperatorCharm):
             return {
                 "volume-backend-name": contexts.cinder_ceph.backend_name,
                 "backend-availability-zone": contexts.cinder_ceph.backend_availability_zone,
+                "volume-dd-blocksize": contexts.cinder_ceph.volume_dd_blocksize,
                 "mon-hosts": contexts.ceph.mon_hosts,
                 "rbd-pool": contexts.cinder_ceph.rbd_pool,
                 "rbd-user": contexts.cinder_ceph.rbd_user,
