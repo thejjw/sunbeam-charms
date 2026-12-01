@@ -84,6 +84,10 @@ requires:
     interface: tracing
     optional: true
     limit: 1
+  distributed-cache:
+    interface: valkey_client
+    optional: true
+    limit: 1
 
 peers:
   peers:
