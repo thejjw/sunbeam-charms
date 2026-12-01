@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d85b27c5_5971f2bb",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 6
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 35761
+      },
+      "writtenOn": "2026-12-01T21:57:18Z",
+      "side": 1,
+      "message": "As said in offline discussion, in the future, let\u0027s try not to describe the code content in the commit message, the commit already carries this information.",
+      "revId": "d0d1d70339eadaa3db4b0f60db372d44a005327d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
