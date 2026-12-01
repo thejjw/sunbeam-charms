@@ -53,10 +53,10 @@ class ClusterdClient:
         netloc = quote(str(self._socket_path), safe="")
         url = f"{DEFAULT_SCHEME}{netloc}/{path}"
         try:
-            logging.debug("[%s] %s, args=%s", method, url, kwargs)
+            logging.debug("[%s] %s", method, url)
             response = self._session.request(method=method, url=url, **kwargs)
             response.raise_for_status()
-            logging.debug("Response(%s) = %s", response, response.text)
+            logging.debug("Response(%s)", response.status_code)
         except requests.exceptions.ConnectionError as e:
             msg = str(e)
             if "FileNotFoundError" in msg:
