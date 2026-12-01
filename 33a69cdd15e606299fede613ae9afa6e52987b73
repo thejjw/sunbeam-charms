@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "5f0a488e_12e295d8",
+        "filename": "charms/nova-k8s/tests/unit/test_nova_scenario.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 788,
+      "author": {
+        "id": 39595
+      },
+      "writtenOn": "2026-12-01T19:29:21Z",
+      "side": 1,
+      "message": "nit: this asserts `nova-k8s:*`, which is the test-context default. In the heat change (1018106) I build the Context with `app_name\u003d\"heat\"`, so the test checks the pattern a real deployment requests (`nova:*` here). Optional.",
+      "revId": "33a69cdd15e606299fede613ae9afa6e52987b73",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "f6b7bd19_f27e5af3",
+        "filename": "charms/nova-k8s/tests/unit/test_nova_scenario.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 792,
+      "author": {
+        "id": 39595
+      },
+      "writtenOn": "2026-12-01T19:29:21Z",
+      "side": 1,
+      "message": "nit: the docstring says \"no backend rendered\", but the test only checks the status. The keystone version of this test also asserts `\"backend\" not in _cache_section(...)`; the same check would fit here for each container.",
+      "revId": "33a69cdd15e606299fede613ae9afa6e52987b73",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
