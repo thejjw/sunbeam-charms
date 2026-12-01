@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "10d0a83d_a066f705",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 14
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-01T17:24:08Z",
+      "side": 1,
+      "message": "Rebased onto main to resolve a conflict with c187a7af (\"fix(cinder-volume-ceph): pass volume-dd-blocksize to snap backend config\").\n\nThe conflict was limited to test_cinder_volume_ceph_scenario.py:\n- test_volume_dd_blocksize now checks the value stored in the snap backend config through the FakeSnapConfig fixture, in line with the other tests in this change, instead of asserting on set_snap_data call arguments.\n- test_ceph_access no longer expects backend-availability-zone and volume-dd-blocksize set to None. Unset keys are absent from the stored config, so the expected dict now matches what is written.\n\nNo changes to charm.py beyond the rebase.",
+      "revId": "9959f18ec79df70cc49b7eb14a484f09c1092db7",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
