@@ -52,10 +52,14 @@ class TestAllRelations:
         assert state_out.unit_status == testing.ActiveStatus("")
 
     def test_config_file_written(self, ctx, complete_state):
-        """All relations present → neutron.conf is rendered."""
+        """Render neutron.conf with the shared database recycle interval."""
         state_out = ctx.run(ctx.on.config_changed(), complete_state)
-        assert_config_file_exists(
-            state_out, ctx, "neutron-server", "/etc/neutron/neutron.conf"
+        assert_config_file_contains(
+            state_out,
+            ctx,
+            "neutron-server",
+            "/etc/neutron/neutron.conf",
+            ["connection_recycle_time = 60"],
         )
 
     @pytest.mark.parametrize("enabled", [False, True])
