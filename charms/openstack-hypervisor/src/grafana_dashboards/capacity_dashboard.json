@@ -99,7 +99,7 @@
             "uid": "${prometheusds}"
           },
           "editorMode": "code",
-          "expr": "min((sum by (instance) (node_filesystem_size_bytes{instance=~\"$instance\", device=~\"/dev/.*\"} * ($resource_usage_threshold / 100) - (node_filesystem_size_bytes{instance=~\"$instance\", device=~\"/dev/.*\"}-node_filesystem_avail_bytes{instance=~\"$instance\", device=~\"/dev/.*\"}))) \n/ \n((sum by (instance) (delta((node_filesystem_size_bytes{instance=~\"$instance\", device=~\"/dev/.*\"}-node_filesystem_avail_bytes{instance=~\"$instance\", device=~\"/dev/.*\"})[${days_of_estimation}d:])) > 0) / $days_of_estimation))",
+          "expr": "min((sum by (instance) (max by (instance, device) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"}) * ($resource_usage_threshold / 100) - max by (instance, device) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"} - node_filesystem_avail_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"})))\n/\n((sum by (instance) (delta((max by (instance, device) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"} - node_filesystem_avail_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"}))[${days_of_estimation}d:])) > 0) / $days_of_estimation))",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -198,7 +198,7 @@
             "uid": "${prometheusds}"
           },
           "editorMode": "code",
-          "expr": "100 - ((sum by (instance)(node_filesystem_avail_bytes{instance=~\"$instance\", fstype!=\"tmpfs\"} / 1024^3 )\n/\nsum by (instance) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\"} / 1024^3 )) * 100)",
+          "expr": "100 - ((sum by (instance) (max by (instance, device) (node_filesystem_avail_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"})) / sum by (instance) (max by (instance, device) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"}))) * 100)",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -633,7 +633,7 @@
                 "uid": "${prometheusds}"
               },
               "editorMode": "code",
-              "expr": "(sum(node_filesystem_size_bytes{instance=~\"$instance\", device=~\"/dev/.*\"} * ($resource_usage_threshold / 100) - (node_filesystem_size_bytes{instance=~\"$instance\", device=~\"/dev/.*\"}-node_filesystem_avail_bytes{instance=~\"$instance\", device=~\"/dev/.*\"}))) \n/ \n((sum(delta((node_filesystem_size_bytes{instance=~\"$instance\", device=~\"/dev/.*\"}-node_filesystem_avail_bytes{instance=~\"$instance\", device=~\"/dev/.*\"})[${days_of_estimation}d:])) > 0) / $days_of_estimation)",
+              "expr": "(sum(max by (instance, device) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"}) * ($resource_usage_threshold / 100) - max by (instance, device) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"} - node_filesystem_avail_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"})))\n/\n((sum(delta((max by (instance, device) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"} - node_filesystem_avail_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"}))[${days_of_estimation}d:])) > 0) / $days_of_estimation)",
               "legendFormat": "__auto",
               "range": true,
               "refId": "A"
@@ -731,7 +731,7 @@
                 "uid": "${prometheusds}"
               },
               "editorMode": "code",
-              "expr": "100 - ((node_filesystem_avail_bytes{instance=~\"$instance\", fstype!=\"tmpfs\"} / 1024^3 )\n/\n(node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\"} / 1024^3)) * 100",
+              "expr": "100 - ((max by (instance, device) (node_filesystem_avail_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"}) / max by (instance, device) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"})) * 100)",
               "legendFormat": "{{device}}",
               "range": true,
               "refId": "A"
@@ -1462,7 +1462,7 @@
           "type": "prometheus",
           "uid": "${prometheusds}"
         },
-        "definition": "query_result(round(sum by (instance)(node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\"} / 1024^3), 0.01))",
+        "definition": "query_result(round(sum by (instance) (max by (instance, device) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"})) / 1024^3, 0.01))",
         "hide": 2,
         "includeAll": false,
         "label": "Total disk in a host",
@@ -1470,7 +1470,7 @@
         "name": "total_disk_machine",
         "options": [],
         "query": {
-          "query": "query_result(round(sum by (instance)(node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\"} / 1024^3), 0.01))",
+          "query": "query_result(round(sum by (instance) (max by (instance, device) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"})) / 1024^3, 0.01))",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
@@ -1489,7 +1489,7 @@
           "type": "prometheus",
           "uid": "${prometheusds}"
         },
-        "definition": "query_result(round(sum(node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\"} / 1024^3), 0.01))",
+        "definition": "query_result(round(sum(max by (instance, device) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"})) / 1024^3, 0.01))",
         "hide": 2,
         "includeAll": false,
         "label": "Total disk across hosts",
@@ -1497,7 +1497,7 @@
         "name": "total_disk_aggregate",
         "options": [],
         "query": {
-          "query": "query_result(round(sum(node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\"} / 1024^3), 0.01))",
+          "query": "query_result(round(sum(max by (instance, device) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"})) / 1024^3, 0.01))",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
