@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "083af648_8bbef709",
+        "filename": "charms/ironic-conductor-k8s/src/charm.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 488,
+      "author": {
+        "id": 35761
+      },
+      "writtenOn": "2026-12-01T08:42:44Z",
+      "side": 1,
+      "message": "Could we read the CA from `self.receive_ca_cert.context()` when the handler exists? `self.contexts()` also looks up the LoadBalancer in Kubernetes. I simulated a connection error on that lookup and `set-temp-url-secret` failed before reaching Keystone, even with no CA relation and the secret already set. The same scenario passes on the parent revision.",
+      "revId": "b309078cd1c910936048f099e87a9fb9548712b7",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "466de743_69d59f8e",
+        "filename": "charms/ironic-conductor-k8s/src/charm.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 500,
+      "author": {
+        "id": 35761
+      },
+      "writtenOn": "2026-12-01T08:42:44Z",
+      "side": 1,
+      "message": "Could the helper remove the file if writing or closing it fails? If that happens after `mkstemp()`, the helper raises before returning the path, so the caller\u0027s `finally` has nothing to unlink. I confirmed the file is left behind with an injected I/O error.",
+      "revId": "b309078cd1c910936048f099e87a9fb9548712b7",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
