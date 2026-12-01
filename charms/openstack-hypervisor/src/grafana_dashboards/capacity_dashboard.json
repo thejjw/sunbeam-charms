@@ -204,7 +204,7 @@
           "refId": "A"
         }
       ],
-      "title": "Disk usage (total size: $total_disk_aggregate GB)",
+      "title": "Disk usage (total size: $total_disk_aggregate GiB)",
       "type": "timeseries"
     },
     {
@@ -330,7 +330,7 @@
           "refId": "C"
         }
       ],
-      "title": "Memory usage (total memory: $total_memory_aggregate GB)",
+      "title": "Memory usage (total memory: $total_memory_aggregate GiB)",
       "type": "timeseries"
     },
     {
@@ -429,7 +429,7 @@
           "refId": "A"
         }
       ],
-      "title": "CPU Usage (total number of cores: $cpu_count_aggregate)",
+      "title": "CPU usage (total number of cores: $cpu_count_aggregate)",
       "type": "timeseries"
     },
     {
@@ -557,7 +557,7 @@
             "uid": "${prometheusds}"
           },
           "editorMode": "code",
-          "expr": "min(avg by (instance)(1*($resource_usage_threshold / 100) - (1 - avg(rate(node_cpu_seconds_total{instance=~\"$instance\", mode=\"idle\"}[5m]))))\n/\n(avg by (instance)(delta((1 - avg(rate(node_cpu_seconds_total{instance=~\"$instance\", mode=\"idle\"}[5m])))[${days_of_estimation}d:]) > 0 ) / $days_of_estimation ))",
+          "expr": "min((1*($resource_usage_threshold / 100) - (1 - avg by (instance) (rate(node_cpu_seconds_total{instance=~\"$instance\", mode=\"idle\"}[5m]))))\n/\n((delta((1 - avg by (instance) (rate(node_cpu_seconds_total{instance=~\"$instance\", mode=\"idle\"}[5m])))[${days_of_estimation}d:]) > 0) / $days_of_estimation))",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -647,6 +647,65 @@
             "type": "prometheus",
             "uid": "${prometheusds}"
           },
+          "description": "Total size of this host's local filesystems, counting each device once.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "text"
+              },
+              "mappings": [],
+              "unit": "bytes"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 1,
+            "w": 7,
+            "x": 4,
+            "y": 11
+          },
+          "id": 36,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {
+              "titleSize": 14,
+              "valueSize": 14
+            },
+            "textMode": "value_and_name"
+          },
+          "pluginVersion": "9.2.1",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${prometheusds}"
+              },
+              "editorMode": "code",
+              "expr": "sum by (instance) (max by (instance, device) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"}))",
+              "legendFormat": "Total size",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "title": "",
+          "type": "stat"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prometheusds}"
+          },
           "fieldConfig": {
             "defaults": {
               "color": {
@@ -706,10 +765,10 @@
             "overrides": []
           },
           "gridPos": {
-            "h": 9,
+            "h": 8,
             "w": 7,
             "x": 4,
-            "y": 11
+            "y": 12
           },
           "id": 6,
           "options": {
@@ -737,8 +796,67 @@
               "refId": "A"
             }
           ],
-          "title": "Disk usage (total size: ${total_disk_machine} GB)",
+          "title": "Disk usage",
           "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prometheusds}"
+          },
+          "description": "Total memory of this host.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "text"
+              },
+              "mappings": [],
+              "unit": "bytes"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 1,
+            "w": 7,
+            "x": 11,
+            "y": 11
+          },
+          "id": 38,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {
+              "titleSize": 14,
+              "valueSize": 14
+            },
+            "textMode": "value_and_name"
+          },
+          "pluginVersion": "9.2.1",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${prometheusds}"
+              },
+              "editorMode": "code",
+              "expr": "sum by (instance) (node_memory_MemTotal_bytes{instance=~\"$instance\"})",
+              "legendFormat": "Total memory",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "title": "",
+          "type": "stat"
         },
         {
           "datasource": {
@@ -807,10 +925,10 @@
             "overrides": []
           },
           "gridPos": {
-            "h": 9,
+            "h": 8,
             "w": 7,
             "x": 11,
-            "y": 11
+            "y": 12
           },
           "id": 32,
           "options": {
@@ -862,8 +980,67 @@
               "refId": "C"
             }
           ],
-          "title": "Memory usage (total memory: $total_memory GB)",
+          "title": "Memory usage",
           "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${prometheusds}"
+          },
+          "description": "Number of CPU cores on this host.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "text"
+              },
+              "mappings": [],
+              "unit": "none"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 1,
+            "w": 6,
+            "x": 18,
+            "y": 11
+          },
+          "id": 40,
+          "options": {
+            "colorMode": "none",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {
+              "titleSize": 14,
+              "valueSize": 14
+            },
+            "textMode": "value_and_name"
+          },
+          "pluginVersion": "9.2.1",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${prometheusds}"
+              },
+              "editorMode": "code",
+              "expr": "count by (instance) (count by (instance, cpu) (node_cpu_seconds_total{instance=~\"$instance\", mode=\"idle\"}))",
+              "legendFormat": "CPU cores",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "title": "",
+          "type": "stat"
         },
         {
           "datasource": {
@@ -929,10 +1106,10 @@
             "overrides": []
           },
           "gridPos": {
-            "h": 9,
+            "h": 8,
             "w": 6,
             "x": 18,
-            "y": 11
+            "y": 12
           },
           "id": 10,
           "options": {
@@ -954,13 +1131,13 @@
                 "uid": "${prometheusds}"
               },
               "editorMode": "code",
-              "expr": "label_replace((1 - avg(rate(node_cpu_seconds_total{instance=~\"$instance\",mode=\"idle\"}[5m]))) * 100, \"__name__\", \"$instance\", \"__name__\", \"\")",
+              "expr": "(1 - avg by (instance) (rate(node_cpu_seconds_total{instance=~\"$instance\", mode=\"idle\"}[5m]))) * 100",
               "legendFormat": "__auto",
               "range": true,
               "refId": "A"
             }
           ],
-          "title": "CPU Usage (total number of cores: $cpu_count)",
+          "title": "CPU usage",
           "type": "timeseries"
         },
         {
@@ -1401,33 +1578,6 @@
       {
         "current": {
           "selected": false,
-          "text": "29.19",
-          "value": "29.19"
-        },
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${prometheusds}"
-        },
-        "definition": "query_result(round(sum by (instance)(node_memory_MemTotal_bytes{instance=~\"$instance\"}) / 1024^3, 0.01))",
-        "hide": 2,
-        "includeAll": false,
-        "label": "Total memory",
-        "multi": false,
-        "name": "total_memory",
-        "options": [],
-        "query": {
-          "query": "query_result(round(sum by (instance)(node_memory_MemTotal_bytes{instance=~\"$instance\"}) / 1024^3, 0.01))",
-          "refId": "StandardVariableQuery"
-        },
-        "refresh": 2,
-        "regex": "/.* ([^\\ ]*) .*/",
-        "skipUrlSync": false,
-        "sort": 0,
-        "type": "query"
-      },
-      {
-        "current": {
-          "selected": false,
           "text": "87.6",
           "value": "87.6"
         },
@@ -1444,33 +1594,6 @@
         "options": [],
         "query": {
           "query": "query_result(round(sum(node_memory_MemTotal_bytes{instance=~\"$instance\"}) / 1024^3, 0.1))",
-          "refId": "StandardVariableQuery"
-        },
-        "refresh": 2,
-        "regex": "/.* ([^\\ ]*) .*/",
-        "skipUrlSync": false,
-        "sort": 0,
-        "type": "query"
-      },
-      {
-        "current": {
-          "selected": false,
-          "text": "104.67",
-          "value": "104.67"
-        },
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${prometheusds}"
-        },
-        "definition": "query_result(round(sum by (instance) (max by (instance, device) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"})) / 1024^3, 0.01))",
-        "hide": 2,
-        "includeAll": false,
-        "label": "Total disk in a host",
-        "multi": false,
-        "name": "total_disk_machine",
-        "options": [],
-        "query": {
-          "query": "query_result(round(sum by (instance) (max by (instance, device) (node_filesystem_size_bytes{instance=~\"$instance\", fstype!=\"tmpfs\", device=~\"/dev/.*\", device!~\"/dev/loop.*\"})) / 1024^3, 0.01))",
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
@@ -1501,33 +1624,6 @@
           "refId": "StandardVariableQuery"
         },
         "refresh": 2,
-        "regex": "/.* ([^\\ ]*) .*/",
-        "skipUrlSync": false,
-        "sort": 0,
-        "type": "query"
-      },
-      {
-        "current": {
-          "selected": false,
-          "text": "8",
-          "value": "8"
-        },
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${prometheusds}"
-        },
-        "definition": "query_result(count(count(node_cpu_seconds_total{instance=~\"$instance\"}) without (mode,job)) without (cpu))",
-        "hide": 2,
-        "includeAll": false,
-        "label": "CPU count in a host",
-        "multi": false,
-        "name": "cpu_count",
-        "options": [],
-        "query": {
-          "query": "query_result(count(count(node_cpu_seconds_total{instance=~\"$instance\"}) without (mode,job)) without (cpu))",
-          "refId": "StandardVariableQuery"
-        },
-        "refresh": 1,
         "regex": "/.* ([^\\ ]*) .*/",
         "skipUrlSync": false,
         "sort": 0,
