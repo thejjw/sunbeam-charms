@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a79b19ff_0e057dde",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 5
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 35761
+      },
+      "writtenOn": "2026-12-01T20:11:26Z",
+      "side": 1,
+      "message": "Could you make the commit message shorter and focus it on what changes and why? I’d lead with Heat using Valkey as a shared cache and mention that caching stays disabled without the relation. The container paths and test cases are already visible in the diff. The ACL mismatch and Redis client dependency are worth keeping because they explain what still needs to land before the relation can be used.",
+      "revId": "aa1473618927a21438329c8f7914ff453d43c3b3",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
