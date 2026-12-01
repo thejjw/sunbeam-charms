@@ -16,6 +16,24 @@
       "message": "question (non-blocking): when the secret can\u0027t be read, or it has no password, `ready` is still True and `context()` returns `{}`. The unit then reports Active with no cache backend. For the missing-password case the only trace is this debug line (the unreadable secret logs a warning). I ran into this while writing the heat scenario tests. Would it be worth raising this one to warning too? Fine as a follow-up.",
       "revId": "87cf38b30cb04088e8873a57463678f15949a3ab",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "45090f0a_d2f895a4",
+        "filename": "ops-sunbeam/ops_sunbeam/relation_handlers.py",
+        "patchSetId": 4
+      },
+      "lineNbr": 641,
+      "author": {
+        "id": 39548
+      },
+      "writtenOn": "2026-12-01T22:08:11Z",
+      "side": 1,
+      "message": "Covered in PS6: missing credentials now log a warning and the unit reports waiting instead of active.",
+      "parentUuid": "0e4294f6_bfff224d",
+      "revId": "87cf38b30cb04088e8873a57463678f15949a3ab",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }

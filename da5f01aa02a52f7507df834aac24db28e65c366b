@@ -50,6 +50,24 @@
       "message": "If we an\u0027t be ready without these values, shouldn\u0027t they be part of the `ready` property at L601?",
       "revId": "da5f01aa02a52f7507df834aac24db28e65c366b",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d409381f_c99396b9",
+        "filename": "ops-sunbeam/ops_sunbeam/relation_handlers.py",
+        "patchSetId": 5
+      },
+      "lineNbr": 641,
+      "author": {
+        "id": 39548
+      },
+      "writtenOn": "2026-12-01T22:08:11Z",
+      "side": 1,
+      "message": "Done in PS6: ready now also checks that the secrets are readable and have a username and password, so the unit shows \"waiting: integration incomplete\" instead of active with no cache. Also reworked `context` to avoid reading twice.",
+      "parentUuid": "81cc2f56_b58b4975",
+      "revId": "da5f01aa02a52f7507df834aac24db28e65c366b",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
