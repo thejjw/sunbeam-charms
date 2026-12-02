@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.12.*"
 
 [[package]]
@@ -84,6 +84,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/fd/58/33e87779fdbcf62a3b34e3444d7175c1168b4b2726cc29c98849c09ac086/charmlibs_apt-1.0.0.post0.tar.gz", hash = "sha256:9c2e0b3c1f553ebcaae99c9aad72e15383aec56677a8dd3f6479dc6f084189a6", size = 31942, upload-time = "2025-10-15T02:40:29.521Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/dd/92/4db19cd8bc94db51a115f7a2e3c46d96b991ca7ebe27207beac9a6570bc6/charmlibs_apt-1.0.0.post0-py3-none-any.whl", hash = "sha256:958e84719eb1feff539f058dc6c7af648c53c88b9ebe7c6157ec8d2bdf5fbfc6", size = 19287, upload-time = "2025-10-15T02:40:27.756Z" },
+]
+
+[[package]]
+name = "charmlibs-snap"
+version = "2.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ae/b2/1f48a15ffeda9172323e7935786153b519040b8a3ae82f7d2e3c3b8937b0/charmlibs_snap-2.2.0.tar.gz", hash = "sha256:b97dc8737f992bfbaf8f30df0cc0a47cb42c5b9887ecb6c29c0eb8e0789e367b", size = 130496, upload-time = "2026-11-18T03:23:08.309Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2d/7b/d866b7415580fe28365548e132c3de66518ba8e0d4b99d91ffd5c67d664a/charmlibs_snap-2.2.0-py3-none-any.whl", hash = "sha256:d88b171a4974a9a0b006f971d640d29917efea2e10d115a6e9f689be7d97efde", size = 41473, upload-time = "2026-11-18T03:23:07.195Z" },
 ]
 
 [[package]]
@@ -620,6 +629,7 @@ version = "2025.1"
 source = { virtual = "." }
 dependencies = [
     { name = "charmlibs-apt" },
+    { name = "charmlibs-snap" },
     { name = "cosl" },
     { name = "cryptography" },
     { name = "jinja2" },
@@ -638,6 +648,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "charmlibs-apt" },
+    { name = "charmlibs-snap" },
     { name = "cosl" },
     { name = "cryptography" },
     { name = "jinja2" },
