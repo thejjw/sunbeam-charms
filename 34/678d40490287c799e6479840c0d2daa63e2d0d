@@ -1,0 +1,10 @@
+Code-Review+2: Hemanth Nakkina <hemanth.nakkina@canonical.com>
+Workflow+1: Guillaume Boutry <guillaume.boutry@canonical.com>
+Verified+2: Zuul
+Code-Review+2: Guillaume Boutry <guillaume.boutry@canonical.com>
+Submitted-by: Zuul
+Submitted-at: Wed, 02 Dec 2026 10:07:18 +0000
+Reviewed-on: https://review.opendev.org/c/openstack/sunbeam-charms/+/1018051
+Comments-Total: 1
+Project: openstack/sunbeam-charms
+Branch: refs/heads/stable/2024.1
