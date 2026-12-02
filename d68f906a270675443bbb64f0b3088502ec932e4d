@@ -16,6 +16,24 @@
       "message": "Biran, can this be applied to 2026.2 or only from 2027.1?",
       "revId": "d68f906a270675443bbb64f0b3088502ec932e4d",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c53c3090_a5d357cf",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1131
+      },
+      "writtenOn": "2026-12-02T04:43:43Z",
+      "side": 1,
+      "message": "Hi Hemanth - it should only be on 2027.1 once the neutron patch merges. I\u0027m also not sure if there might be other changes since it would be using sudo directly.",
+      "parentUuid": "ac2ea9c1_0a93c5d2",
+      "revId": "d68f906a270675443bbb64f0b3088502ec932e4d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
