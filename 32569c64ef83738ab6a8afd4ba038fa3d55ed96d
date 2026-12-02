@@ -33,6 +33,23 @@
       "message": "Let\u0027s wait for CI to come back before merge",
       "revId": "32569c64ef83738ab6a8afd4ba038fa3d55ed96d",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e23a6cf5_398b5574",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 35761
+      },
+      "writtenOn": "2026-12-02T08:13:57Z",
+      "side": 1,
+      "message": "Hmm, looks like CI is not gonna come back happy anyway, invalid charms getting deployed",
+      "revId": "32569c64ef83738ab6a8afd4ba038fa3d55ed96d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
