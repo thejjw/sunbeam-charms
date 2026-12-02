@@ -37,6 +37,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "cd731072_62cd6656",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 5
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-02T22:23:44Z",
+      "side": 1,
+      "message": "4. `_ceph_access_goneaway` now calls the base `set_status()`, to the handler status is recomputed from the remaining relations on every goneaway (`Active`, `Waiting`, `Blocked` when mandatory, `Unknown` when optional)\n\n5. Fixed: stray `[check]` removed, body wrapped at 72 cols, subject shortened. The `[check]` in the parent commit is in 1009338, which has already been merged.\n\n6. Added a docstring note on `context()`: backends holds the CephX keys and must not be logged",
+      "parentUuid": "851067b0_388889e1",
+      "revId": "db6459408b82448f1387953844d3379686eace8d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "f2666250_a11fe59e",
         "filename": "ops-sunbeam/ops_sunbeam/relation_handlers.py",
         "patchSetId": 5
@@ -48,6 +66,24 @@
       "writtenOn": "2026-11-20T06:35:58Z",
       "side": 1,
       "message": "**High**: `ops_sunbeam/charm.py:663-669` `check_broken_relations()` still marks `ceph-access` broken on ANY `CephAccessGoneAwayEvent`, and `_ceph_access_goneaway` calls the callback before this `not self.ready` check. So a mandatory consumer still reports ceph-access not ready when one of several providers leaves - the main scenario of this change (same as gboutry\u0027s comment). Fix: in the ceph-access case set `_is_broken \u003d not self.ceph_access.interface.ready`; add a Harness test with 2 -\u003e 1 -\u003e 0 relations.",
+      "revId": "db6459408b82448f1387953844d3379686eace8d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "55336634_e833e603",
+        "filename": "ops-sunbeam/ops_sunbeam/relation_handlers.py",
+        "patchSetId": 5
+      },
+      "lineNbr": 1678,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-02T22:23:44Z",
+      "side": 1,
+      "message": "Fixed in patchset 8, see the reply to @gboutry\u0027s comment: the endpoint is broken only when no `ceph-access` handler is ready, with a 2 -\u003e 1 -\u003e 0 Harness test on `get_mandatory_relations_not_ready()`.",
+      "parentUuid": "f2666250_a11fe59e",
       "revId": "db6459408b82448f1387953844d3379686eace8d",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
@@ -71,6 +107,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "692fe8de_cf04f3ad",
+        "filename": "ops-sunbeam/ops_sunbeam/relation_handlers.py",
+        "patchSetId": 5
+      },
+      "lineNbr": 1679,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-02T22:23:44Z",
+      "side": 1,
+      "message": "Thanks, confirmed and fixed in patchset 8. `check_broken_relations()` treated every `CephAccessGoneAwayEvent` as a broken endpoint, so with another usable provider the readiness check still reported `ceph-access` missing. The `ceph-access` case now marks the endpoint broken only when no `ceph-access` handler is ready; during `relation-broken` the library leaves the departing relation out (it reads `model.relations`), so the readiness reflects the remaining providers.\n\nCovered by Harness test in `test_core.py`\n(`test_ceph_access_ready_until_last_relation_removed`) that relates two\nreal providers with secrets and calls get_mandatory_relations_not_ready()\nfrom inside the goneaway event: ceph-access stays ready and the handler\nActive after the first removal, and is reported missing and Blocked after\nthe last. It failed on patchset 5 exactly as you described.",
+      "parentUuid": "a9ade48e_2813859a",
+      "revId": "db6459408b82448f1387953844d3379686eace8d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "26948dbf_2c1e71df",
         "filename": "ops-sunbeam/ops_sunbeam/relation_handlers.py",
         "patchSetId": 5
@@ -88,6 +142,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "806aa009_7d94b3f0",
+        "filename": "ops-sunbeam/ops_sunbeam/relation_handlers.py",
+        "patchSetId": 5
+      },
+      "lineNbr": 1696,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-02T22:23:44Z",
+      "side": 1,
+      "message": "This change is groundwork: the consumer is the next change in the chain,\n1009340 (`openstack-hypervisor`), which writes one snap entry per backend\nfrom `ctxt[\"backends\"]` and keeps the legacy `compute.rbd-*` secret from\nswitching between backends. The commit message now says that, and no\nlonger implies the hypervisor configures several secrets at this commit.\nThe legacy uuid/key keep their meaning (oldest complete relation, from\nthe library in 1009338).",
+      "parentUuid": "26948dbf_2c1e71df",
+      "revId": "db6459408b82448f1387953844d3379686eace8d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "003a1f04_ba07581e",
         "filename": "ops-sunbeam/tests/unit_tests/test_relation_handlers.py",
         "patchSetId": 5
@@ -99,6 +171,24 @@
       "writtenOn": "2026-11-20T06:35:58Z",
       "side": 1,
       "message": "**Medium**: tests patch out setup_event_handler/__post_init__ and use a MagicMock interface; `_set_interface` (:1152) re-implements the lib\u0027s oldest-relation rule. Neither the real CephAccessRequires nor charm-level readiness is exercised (how the High finding slipped through). Add Harness tests in test_core.py using `add_base_ceph_access_relation` extended for multiple apps.",
+      "revId": "db6459408b82448f1387953844d3379686eace8d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "8b8d072a_c1192638",
+        "filename": "ops-sunbeam/tests/unit_tests/test_relation_handlers.py",
+        "patchSetId": 5
+      },
+      "lineNbr": 1124,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-02T22:23:44Z",
+      "side": 1,
+      "message": "Agreed. The mock `TestCephAccessRequiresHandler` tests are replaced by Harness tests in `test_core.py` using the real `CephAccessRequires`: `add_base_ceph_access_relation` and `add_ceph_access_relation_response` takes an app name (and creds) now, so the tests relate several providers with real secrets and cover the context, the handler status and `get_mandatory_relations_not_ready()` during `goneaway` event.",
+      "parentUuid": "003a1f04_ba07581e",
       "revId": "db6459408b82448f1387953844d3379686eace8d",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
