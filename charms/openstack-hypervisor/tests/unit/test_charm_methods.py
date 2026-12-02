@@ -20,6 +20,7 @@ Tests are grouped by functionality: actions, consul, snap, DPDK, OVS.
 
 import contextlib
 import json
+import logging
 import os
 import tempfile
 from pathlib import (
@@ -406,6 +407,22 @@ class TestSnap:
             "channels": {target_channel: {"revision": target_revision}}
         }
         return hypervisor_snap_mock
+
+    def test_set_snap_data_logs_keys_not_values(self, charm_instance, caplog):
+        """Changed settings are logged by name only, never by value."""
+        hypervisor = charm.snap.SnapCache.return_value["openstack-hypervisor"]
+        hypervisor.get.return_value = {}
+        with caplog.at_level(logging.DEBUG, logger="charm"):
+            charm_instance.set_snap_data(
+                {
+                    "identity.password": "pw-value",
+                    "compute.rbd-key": "key-value",
+                }
+            )
+        assert "identity.password" in caplog.text
+        assert "compute.rbd-key" in caplog.text
+        assert "pw-value" not in caplog.text
+        assert "key-value" not in caplog.text
 
     def test_snap_connect_success(self, charm_instance):
         """Successful snap connect to epa-orchestrator."""
