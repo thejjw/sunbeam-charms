@@ -23,10 +23,16 @@ proxy settings.
 """
 
 from unittest.mock import (
+    MagicMock,
     mock_open,
 )
 
+import charm
 import pytest
+from charmlibs.snap import Error as SnapError
+from charmlibs.snap import (
+    OptionNotFoundError,
+)
 from ops import (
     testing,
 )
@@ -139,6 +145,71 @@ class TestInitial:
 
 
 # ---------------------------------------------------------------------------
+# Tests: snapd parallel instances (LP#2147411)
+# ---------------------------------------------------------------------------
+
+
+class TestSnapdParallelInstances:
+    """snapd experimental parallel instances should be enabled early."""
+
+    def _mock_snap(self, monkeypatch, current) -> MagicMock:
+        mock_snap = MagicMock()
+        mock_snap.Error = SnapError
+        mock_snap.OptionNotFoundError = OptionNotFoundError
+        mock_snap.get_one.return_value = current
+        monkeypatch.setattr(charm, "snap", mock_snap)
+        return mock_snap
+
+    def test_parallel_instances_enabled_when_not_set(self, ctx, monkeypatch):
+        """Snap set system should be called when feature is not enabled."""
+        mock_snap = self._mock_snap(monkeypatch, False)
+        mock_snap.get_one.side_effect = OptionNotFoundError(
+            "not set", kind="option-not-found", value=None
+        )
+
+        state_in = testing.State(leader=True)
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        mock_snap.set.assert_called_once_with(
+            "system", {"experimental.parallel-instances": True}
+        )
+        assert_unit_status(state_out, "active")
+
+    def test_parallel_instances_already_enabled_typed(self, ctx, monkeypatch):
+        """Snap set system should not be called when already enabled."""
+        mock_snap = self._mock_snap(monkeypatch, True)
+
+        state_in = testing.State(leader=True)
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        mock_snap.set.assert_not_called()
+        assert_unit_status(state_out, "active")
+
+    def test_parallel_instances_already_enabled_string(self, ctx, monkeypatch):
+        """Snap set system should not be called when enabled via CLI."""
+        mock_snap = self._mock_snap(monkeypatch, "true")
+
+        state_in = testing.State(leader=True)
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        mock_snap.set.assert_not_called()
+        assert_unit_status(state_out, "active")
+
+    def test_parallel_instances_set_failure_blocks(self, ctx, monkeypatch):
+        """Charm should be blocked if snap set system fails."""
+        mock_snap = self._mock_snap(monkeypatch, False)
+        mock_snap.get_one.side_effect = OptionNotFoundError(
+            "not set", kind="option-not-found", value=None
+        )
+        mock_snap.set.side_effect = SnapError("snapd failed")
+
+        state_in = testing.State(leader=True)
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        assert state_out.unit_status.name == "blocked"
+
+
+# ---------------------------------------------------------------------------
 # Tests: proxy settings (ported from test_charm.py)
 # ---------------------------------------------------------------------------
 
@@ -238,4 +309,146 @@ class TestProxySettings:
         state_out = ctx.run(ctx.on.config_changed(), state_in)
 
         mock_file().write.assert_called_with(expected_str)
+        assert_unit_status(state_out, "active")
+
+
+# ---------------------------------------------------------------------------
+# Tests: snapd parallel instances -> content connection reconnect (LP#2147411)
+# ---------------------------------------------------------------------------
+
+SNAP_CONNECTIONS_OUTPUT = """\
+Interface              Plug                                 Slot                    Notes
+content[ovn-chassis]    ovn-exporter:ovn-chassis             microovn:ovn-chassis    -
+content[ovn-central-data] ovn-exporter:ovn-central-data     microovn:ovn-central-data -
+content[ovn-chassis]   openstack-hypervisor:ovn-chassis     microovn:ovn-chassis     manual
+content[logs]          opentelemetry-collector:logs        microceph:ceph-logs      -
+content                -                                    microovn:ovn-certificates -
+content                -                                    microovn:ovn-env        -
+network                microovn:network                    :network                 -
+home                   -                                   :home                     -
+"""
+
+
+class TestSnapdParallelInstancesReconnect:
+    """Toggling parallel instances should reconnect content interfaces."""
+
+    def _mock_snap(self, monkeypatch, current) -> MagicMock:
+        mock_snap = MagicMock()
+        mock_snap.Error = SnapError
+        mock_snap.OptionNotFoundError = OptionNotFoundError
+        mock_snap.get_one.return_value = current
+        monkeypatch.setattr(charm, "snap", mock_snap)
+        return mock_snap
+
+    def _mock_subprocess(self, monkeypatch) -> MagicMock:
+        mock_run = MagicMock()
+        mock_run.return_value = MagicMock(stdout=SNAP_CONNECTIONS_OUTPUT)
+        monkeypatch.setattr(charm.subprocess, "run", mock_run)
+        return mock_run
+
+    def _mock_probe(self, monkeypatch, missing: bool) -> None:
+        monkeypatch.setattr(
+            charm.SunbeamMachineCharm,
+            "_snap_content_mounts_missing",
+            lambda self, plug_snap: missing,
+        )
+
+    def test_content_connections_reconnected_when_mounts_missing(
+        self, ctx, monkeypatch
+    ):
+        """Sheared content mounts are disconnected then reconnected."""
+        mock_snap = self._mock_snap(monkeypatch, False)
+        mock_snap.get_one.side_effect = OptionNotFoundError(
+            "not set", kind="option-not-found", value=None
+        )
+        mock_snap.disconnect.reset_mock()
+        mock_snap.connect.reset_mock()
+        self._mock_subprocess(monkeypatch)
+        self._mock_probe(monkeypatch, missing=True)
+
+        state_in = testing.State(leader=True)
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        expected = []
+        for plug, slot in [
+            (
+                "ovn-exporter:ovn-chassis",
+                "microovn:ovn-chassis",
+            ),
+            (
+                "ovn-exporter:ovn-central-data",
+                "microovn:ovn-central-data",
+            ),
+            (
+                "openstack-hypervisor:ovn-chassis",
+                "microovn:ovn-chassis",
+            ),
+            (
+                "opentelemetry-collector:logs",
+                "microceph:ceph-logs",
+            ),
+        ]:
+            plug_snap, plug_name = plug.split(":", 1)
+            slot_snap, slot_name = slot.split(":", 1)
+            expected.append(((plug_snap, plug_name), (slot_snap, slot_name)))
+        disconnects = [
+            (c.kwargs.get("plug"), c.kwargs.get("slot"))
+            for c in mock_snap.disconnect.call_args_list
+        ]
+        connects = [
+            (c.kwargs.get("plug"), c.kwargs.get("slot"))
+            for c in mock_snap.connect.call_args_list
+        ]
+        assert disconnects == expected
+        assert connects == expected
+        assert_unit_status(state_out, "active")
+
+    def test_reconnect_blocks_when_connect_fails(self, ctx, monkeypatch):
+        """A failing connect leaves the unit blocked."""
+        mock_snap = self._mock_snap(monkeypatch, False)
+        mock_snap.get_one.side_effect = OptionNotFoundError(
+            "not set", kind="option-not-found", value=None
+        )
+        mock_snap.disconnect.reset_mock()
+        mock_snap.connect.reset_mock()
+        mock_snap.connect.side_effect = SnapError("connection failed")
+        self._mock_subprocess(monkeypatch)
+        self._mock_probe(monkeypatch, missing=True)
+
+        state_in = testing.State(leader=True)
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        assert state_out.unit_status.name == "blocked"
+
+    def test_healthy_content_mounts_are_not_touched(self, ctx, monkeypatch):
+        """No disconnect/connect when the content mounts are healthy."""
+        mock_snap = self._mock_snap(monkeypatch, False)
+        mock_snap.get_one.side_effect = OptionNotFoundError(
+            "not set", kind="option-not-found", value=None
+        )
+        mock_snap.disconnect.reset_mock()
+        mock_snap.connect.reset_mock()
+        self._mock_subprocess(monkeypatch)
+        self._mock_probe(monkeypatch, missing=False)
+
+        state_in = testing.State(leader=True)
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        mock_snap.disconnect.assert_not_called()
+        mock_snap.connect.assert_not_called()
+        assert_unit_status(state_out, "active")
+
+    def test_no_reconnect_when_already_enabled(self, ctx, monkeypatch):
+        """No reconnect commands when the flag is already set."""
+        mock_snap = self._mock_snap(monkeypatch, True)
+        mock_snap.disconnect.reset_mock()
+        mock_snap.connect.reset_mock()
+        mock_run = self._mock_subprocess(monkeypatch)
+
+        state_in = testing.State(leader=True)
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        mock_snap.disconnect.assert_not_called()
+        mock_snap.connect.assert_not_called()
+        mock_run.assert_not_called()
         assert_unit_status(state_out, "active")
