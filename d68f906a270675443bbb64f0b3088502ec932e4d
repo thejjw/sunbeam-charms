@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ac2ea9c1_0a93c5d2",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 10366
+      },
+      "writtenOn": "2026-12-02T04:22:52Z",
+      "side": 1,
+      "message": "Biran, can this be applied to 2026.2 or only from 2027.1?",
+      "revId": "d68f906a270675443bbb64f0b3088502ec932e4d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
