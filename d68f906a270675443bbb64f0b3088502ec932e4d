@@ -34,6 +34,24 @@
       "parentUuid": "ac2ea9c1_0a93c5d2",
       "revId": "d68f906a270675443bbb64f0b3088502ec932e4d",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "344e9470_acb1adfb",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 10366
+      },
+      "writtenOn": "2026-12-02T05:49:46Z",
+      "side": 1,
+      "message": "Ack, we need to wait merge on this PR until stable/2026.2 branch is created",
+      "parentUuid": "c53c3090_a5d357cf",
+      "revId": "d68f906a270675443bbb64f0b3088502ec932e4d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
