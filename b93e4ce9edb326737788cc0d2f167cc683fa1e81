@@ -16,6 +16,23 @@
       "message": "recheck",
       "revId": "b93e4ce9edb326737788cc0d2f167cc683fa1e81",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "7b27eff2_5cce2e03",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 35761
+      },
+      "writtenOn": "2026-12-02T08:12:28Z",
+      "side": 1,
+      "message": "Let\u0027s wait for CI to come back before merge",
+      "revId": "b93e4ce9edb326737788cc0d2f167cc683fa1e81",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
