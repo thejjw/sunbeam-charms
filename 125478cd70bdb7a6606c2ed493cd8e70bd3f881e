@@ -16,6 +16,23 @@
       "message": "recheck",
       "revId": "125478cd70bdb7a6606c2ed493cd8e70bd3f881e",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6f31f2ff_fecdc33b",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38595
+      },
+      "writtenOn": "2026-12-03T14:27:51Z",
+      "side": 1,
+      "message": "Will also need to be put on `master` branch.",
+      "revId": "125478cd70bdb7a6606c2ed493cd8e70bd3f881e",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
