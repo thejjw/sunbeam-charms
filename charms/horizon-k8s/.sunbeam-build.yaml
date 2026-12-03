@@ -10,4 +10,5 @@ internal-libraries:
   - charms.keystone_k8s.v0.identity_credentials
   - charms.keystone_k8s.v0.identity_endpoints
 templates:
+  - distributed-cache-ca.pem.j2
   - ca-bundle.pem.j2

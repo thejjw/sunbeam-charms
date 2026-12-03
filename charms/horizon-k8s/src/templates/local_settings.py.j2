@@ -144,11 +144,30 @@ SECRET_KEY = "{{ options.secret }}"
 # of the django development server, you will have to login again. To use
 # memcached set CACHES to something like
 
+{% if distributed_cache and distributed_cache.backend -%}
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+        'LOCATION': '{{ "rediss" if distributed_cache.tls_enabled else "redis" }}://{{ extra_config.distributed_cache_endpoint }}',
+        'KEY_PREFIX': '{{ extra_config.distributed_cache_key_prefix }}',
+        'OPTIONS': {
+            'username': {{ distributed_cache.username | tojson }},
+            'password': {{ distributed_cache.password | tojson }},
+            'socket_connect_timeout': 1,
+            'socket_timeout': 1,
+{%- if distributed_cache.tls_enabled and distributed_cache.tls_cafile %}
+            'ssl_ca_certs': '{{ distributed_cache.tls_cafile }}',
+{%- endif %}
+        },
+    },
+}
+{% else -%}
 CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.dummy.DummyCache',
     },
 }
+{% endif -%}
 {% if database.database_host -%}
 SESSION_ENGINE = 'django.contrib.sessions.backends.cached_db'
 DATABASES = {
