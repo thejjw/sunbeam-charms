@@ -16,6 +16,24 @@
       "message": "suggestion: currently, there is a comment in `charm.py` that reads `Persist the mount definition before stopping nova-compute.` Before this change, the fstab entry was always written in `prepare_encrypted_storage`, but it can now be delayed to the mount step. Should we update this comment to reflect that change? Something like: `Validate the mount configuration before stopping nova-compute. The fstab entry is persisted once the storage is confirmed mounted.`",
       "revId": "7eeacc1e88e46ac7ca3f52261263fd15125a3724",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "7da8cbbf_c8b65e5f",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38581
+      },
+      "writtenOn": "2026-12-03T22:32:41Z",
+      "side": 1,
+      "message": "Thanks @lucas.payne@canonical.com fixed!",
+      "parentUuid": "f0d57623_4dcbdbc1",
+      "revId": "7eeacc1e88e46ac7ca3f52261263fd15125a3724",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
