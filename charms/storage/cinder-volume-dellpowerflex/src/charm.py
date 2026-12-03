@@ -83,6 +83,12 @@ class CinderVolumeDellpowerflexOperatorCharm(
                     typing.Literal["scaleio", "nvme-tcp"],
                     sunbeam_storage.Required,
                 ],
+                "replication-device": typing.Annotated[
+                    str,
+                    pydantic.BeforeValidator(
+                        sunbeam_storage.secret_validator("replication-details")
+                    ),
+                ],
             }
         )
         return overrides
