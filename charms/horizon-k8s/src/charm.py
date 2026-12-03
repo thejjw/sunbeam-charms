@@ -147,7 +147,19 @@ class AdditionalConfigAdapter(sunbeam_contexts.ConfigContext):
             "ssl_enabled": parsed_pub_url.scheme == "https",
             "regions": list(regions),
             "custom_theme": self.charm._state.theme_name,
+            "distributed_cache_endpoint": self._distributed_cache_endpoint(),
+            "distributed_cache_key_prefix": self.charm.app.name,
         }
+
+    def _distributed_cache_endpoint(self) -> str:
+        """Valkey primary Service, as host:port.
+
+        Django's Redis backend cannot discover the primary through
+        Sentinel. The Service is always used instead, also with client
+        TLS on, when the shared context only carries the Sentinels.
+        """
+        data = self.charm.distributed_cache.get_relation_data()
+        return data.get("endpoints", "").split(",")[0].strip()
 
 
 def update_horizon_assets(container: ops.Container):
@@ -294,6 +306,20 @@ class HorizonOperatorCharm(sunbeam_charm.OSBaseOperatorAPICharm):
         ]
 
     @property
+    def distributed_cache_resource(self) -> str:
+        """Valkey ACL key pattern, matching KEY_PREFIX in local_settings.py.
+
+        Django does not hash its cache keys, so Horizon can be limited to
+        its own keys.
+        """
+        return f"{self.app.name}:*"
+
+    @property
+    def distributed_cache_ca_file_path(self) -> str:
+        """Render the Valkey CA next to local_settings.py."""
+        return "/etc/openstack-dashboard/distributed-cache-ca.pem"
+
+    @property
     def container_configs(self) -> List[sunbeam_core.ContainerConfigFile]:
         """Container configuration files for the service."""
         _cconfigs = super().container_configs
@@ -301,6 +327,14 @@ class HorizonOperatorCharm(sunbeam_charm.OSBaseOperatorAPICharm):
             [
                 sunbeam_core.ContainerConfigFile(
                     "/usr/local/share/ca-certificates/ca-bundle.pem",
+                    "root",
+                    self.service_group,
+                    0o640,
+                ),
+                # CA of the Valkey distributed cache. Kept out of
+                # ca-bundle.pem, which comes from receive-ca-cert.
+                sunbeam_core.ContainerConfigFile(
+                    self.distributed_cache.ca_file_path,
                     "root",
                     self.service_group,
                     0o640,
