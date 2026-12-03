@@ -97,3 +97,32 @@ class TestCinderDellpowerflexOperatorCharm(test_utils.CharmTestCase):
             ),
             set(),
         )
+
+    def test_replication_device_secret(self):
+        """Test replication-device secret configuration."""
+        self.harness.begin_with_initial_hooks()
+        # Add secrets for the secret-type config fields
+        san_login_secret = self.harness.add_user_secret({"san-login": "test-login"})
+        san_password_secret = self.harness.add_user_secret({"san-password": "test-password"})
+        # Add secret for replication-device with the secret_key "replication-details"
+        replication_secret = self.harness.add_user_secret({"replication-details": "replication-config"})
+        add_complete_cinder_volume_relation(self.harness)
+        self.harness.grant_secret(san_login_secret, self.harness.charm.app)
+        self.harness.grant_secret(san_password_secret, self.harness.charm.app)
+        self.harness.grant_secret(replication_secret, self.harness.charm.app)
+        # Update config with required fields and the secret references
+        self.harness.update_config(
+            {
+                "san-ip": "10.20.20.3",
+                "san-login": san_login_secret,
+                "san-password": san_password_secret,
+                "replication-device": replication_secret,
+            }
+        )
+        self.harness.evaluate_status()
+        self.assertSetEqual(
+            self.harness.charm.get_mandatory_relations_not_ready(
+                self.mock_event
+            ),
+            set(),
+        )
