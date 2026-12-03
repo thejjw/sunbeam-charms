@@ -42,6 +42,17 @@ horizon-k8s requires the following relations:
 `ingress-internal`: To expose service on underlying internal network
 `ingress-public`: To expose service on public network
 
+horizon-k8s also supports the following optional relation:
+
+`distributed-cache`: Connects Horizon's Django cache to Valkey (interface
+`valkey_client`) as a shared cache for all Horizon units. Sessions are still
+stored in the database and cached in Valkey. Horizon always connects to the
+Valkey primary service, because Django's Redis backend does not support
+Sentinel. When Valkey client TLS is enabled, the Valkey CA is written to
+`/etc/openstack-dashboard/distributed-cache-ca.pem`. Without this relation
+caching stays disabled. While related, Horizon needs Valkey to be reachable:
+requests fail, including the login page, when Valkey is unavailable.
+
 ## OCI Images
 
 The charm by default uses `ghcr.io/canonical/horizon:2026.2-26.04_edge` image.
