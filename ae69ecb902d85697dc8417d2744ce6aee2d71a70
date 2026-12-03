@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "4eceeb70_22561974",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39548
+      },
+      "writtenOn": "2026-12-03T18:54:11Z",
+      "side": 1,
+      "message": "We need to decide how to handle Valkey outages here.\n\nIf Valkey is related but unavailable, Horizon fails closed.\nI tested Horizon 27.0.0 and Django 5.2.9 against a local Valkey 9.0.6\n(no TLS): the login page, login and logout all return\n500 when Valkey is stopped or hung. They work when it\u0027s up, or\nwithout the relation. Horizon\u0027s SimultaneousSessionsMiddleware calls the\ncache on every request, so SESSION_ENGINE\u003ddb doesn\u0027t help.\n\nOptions:\n1. Leave Horizon out until we have a measured need.\n2. Use a fail-open cache backend, a small subclass of Django\u0027s RedisCache\n   that treats Redis errors as cache misses. Do we even want to go this route?\n3. Accept the dependency.",
+      "revId": "ae69ecb902d85697dc8417d2744ce6aee2d71a70",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
