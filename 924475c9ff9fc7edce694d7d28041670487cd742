@@ -16,6 +16,23 @@
       "message": "LGTM",
       "revId": "924475c9ff9fc7edce694d7d28041670487cd742",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6e46c55a_d2cf80c4",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 8
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 10366
+      },
+      "writtenOn": "2026-12-04T02:51:44Z",
+      "side": 1,
+      "message": "Can we add this relation in functional tests",
+      "revId": "924475c9ff9fc7edce694d7d28041670487cd742",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
