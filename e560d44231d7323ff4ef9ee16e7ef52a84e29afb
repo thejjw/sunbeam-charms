@@ -16,6 +16,24 @@
       "message": "Can we use `mount \u003ctarget\u003e` when there’s already a matching `fstab` entry? I checked this with a tmpfs mount. Passing both the source and target skipped `noexec`, while passing just the target picked it up from `fstab`. We can still mount directly on first enrollment, when there’s no entry yet.",
       "revId": "e560d44231d7323ff4ef9ee16e7ef52a84e29afb",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b7215307_e648abd4",
+        "filename": "charms/openstack-hypervisor/src/encrypted_storage.py",
+        "patchSetId": 3
+      },
+      "lineNbr": 344,
+      "author": {
+        "id": 38581
+      },
+      "writtenOn": "2026-12-04T19:58:10Z",
+      "side": 1,
+      "message": "Updated to mount by target when a matching fstab entry exist",
+      "parentUuid": "4d6c5470_53d5fa1c",
+      "revId": "e560d44231d7323ff4ef9ee16e7ef52a84e29afb",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
