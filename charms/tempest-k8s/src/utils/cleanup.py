@@ -168,6 +168,19 @@ def _cleanup_networks_resources(conn: Connection, project_id: str) -> None:
         if network.name.startswith(RESOURCE_PREFIX):
             conn.network.delete_network(network.id)
 
+def _cleanup_security_groups(conn: Connection, project_id: str) -> None:
+    """Delete security groups owned by the specified project.
+
+    This includes the project's auto-created ``default`` security group, which
+    Neutron creates for every project and which is otherwise left orphaned when
+    the test project is deleted. Tempest-prefixed security groups are also
+    removed. Must run while the project still exists so the groups are
+    enumerable and deletable.
+    """
+    for sg in conn.network.security_groups(project_id=project_id):
+        if sg.name == "default" or sg.name.startswith(RESOURCE_PREFIX):
+            conn.network.delete_security_group(sg.id)
+
 
 def _cleanup_stacks(conn: Connection, project_id: str) -> None:
     """Delete stacks with names starting with prefix and owned by the specified project.
@@ -236,6 +249,7 @@ def run_quick_cleanup(env: dict) -> None:
     ]
     filtered_cleanup_funcs = [
         _cleanup_networks_resources,
+        _cleanup_security_groups,
         _cleanup_project,
     ]
     exclude_resources = _get_exclusion_resources(env["TEMPEST_TEST_ACCOUNTS"])
@@ -284,6 +298,7 @@ def run_extensive_cleanup(env: dict) -> None:
         _cleanup_images,
         _cleanup_stacks,
         _cleanup_networks_resources,
+        _cleanup_security_groups,
         _cleanup_project,
     ]
     failure_message = []
