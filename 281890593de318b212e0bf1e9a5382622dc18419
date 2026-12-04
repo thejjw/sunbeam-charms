@@ -53,6 +53,24 @@
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "f02d879c_075c0708",
+        "filename": "charms/openstack-hypervisor/src/encrypted_storage.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 225,
+      "author": {
+        "id": 35761
+      },
+      "writtenOn": "2026-12-04T16:47:32Z",
+      "side": 1,
+      "message": "Agreed. The snap change is still open and the 2026.1 backport is on hold, so we can drop the migration request here.",
+      "parentUuid": "18cd6852_e55c8685",
+      "revId": "281890593de318b212e0bf1e9a5382622dc18419",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "cf18459a_e2342d60",
@@ -84,6 +102,24 @@
       "side": 1,
       "message": "Thanks, updated the flow to mount the device directly and only create the fstab entry after the mount has been verified.",
       "parentUuid": "cf18459a_e2342d60",
+      "revId": "281890593de318b212e0bf1e9a5382622dc18419",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d2fc79f5_7b1487ad",
+        "filename": "charms/openstack-hypervisor/src/encrypted_storage.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 319,
+      "author": {
+        "id": 35761
+      },
+      "writtenOn": "2026-12-04T16:47:32Z",
+      "side": 1,
+      "message": "Thanks, writing the fstab entry after the guarded mount succeeds addresses this.",
+      "parentUuid": "1cddf3e0_2ceeae5a",
       "revId": "281890593de318b212e0bf1e9a5382622dc18419",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
