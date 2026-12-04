@@ -38,6 +38,7 @@ from utils.cleanup import (
     _cleanup_images,
     _cleanup_networks_resources,
     _cleanup_project,
+    _cleanup_security_groups,
     _cleanup_stacks,
     _cleanup_users,
     _connect_to_os,
@@ -233,6 +234,30 @@ class TestCleanup(unittest.TestCase):
         self.mock_connection.network.delete_router.assert_called_once_with("1")
         self.mock_connection.network.delete_network.assert_called_once_with(
             "1"
+        )
+
+    def test_cleanup_security_groups(self):
+        """Test cleanup of security groups."""
+        default_sg = MagicMock()
+        default_sg.configure_mock(id="1", name="default")
+        tempest_sg = MagicMock()
+        tempest_sg.configure_mock(id="2", name="tempest-secgroup")
+        non_tempest_sg = MagicMock()
+        non_tempest_sg.configure_mock(id="3", name="non-tempest-secgroup")
+        self.mock_connection.network.security_groups.return_value = [
+            default_sg,
+            tempest_sg,
+            non_tempest_sg,
+        ]
+
+        _cleanup_security_groups(self.mock_connection, "project_id")
+
+        self.mock_connection.network.security_groups.assert_called_once_with(
+            project_id="project_id"
+        )
+        self.assertEqual(
+            self.mock_connection.network.delete_security_group.call_args_list,
+            [call("1"), call("2")],
         )
 
     def test_cleanup_compute_resources(self):
