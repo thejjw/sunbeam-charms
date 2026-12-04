@@ -16,6 +16,23 @@
       "message": "Thanks for the review, Guillaume. Implemented your requested additions.",
       "revId": "a2d1a10b8f762e776ed2fd65b63a6821817c871d",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "9c36c386_08cb7945",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 9
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 10366
+      },
+      "writtenOn": "2026-12-04T08:01:14Z",
+      "side": 1,
+      "message": "LGTM",
+      "revId": "a2d1a10b8f762e776ed2fd65b63a6821817c871d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
