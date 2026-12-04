@@ -34,6 +34,24 @@
       "parentUuid": "4eceeb70_22561974",
       "revId": "ae69ecb902d85697dc8417d2744ce6aee2d71a70",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "07af9251_f97ed6c6",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39548
+      },
+      "writtenOn": "2026-12-04T13:40:20Z",
+      "side": 1,
+      "message": "Thanks, agreed. Valkey stays a dependency while related. I\u0027ll take\nthis out of WIP after I am done testing it on a live deployment.",
+      "parentUuid": "8a0d6c8e_f570ab27",
+      "revId": "ae69ecb902d85697dc8417d2744ce6aee2d71a70",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }

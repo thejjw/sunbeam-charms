@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "2c345f33_f69394a4",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39548
+      },
+      "writtenOn": "2026-12-04T13:40:20Z",
+      "side": 1,
+      "message": "Tested PS2 on a live deployment: Juju 3.6 on Canonical K8s, valkey 9/stable\n(3 units) with client TLS, keystone-k8s 2026.2/edge, and 2 horizon units\nbuilt from this change on the published horizon:2026.2-26.04_edge rock\n(redis 6.4.0, Django 5.2.9).\n\nWorks as designed:\n- Requests the horizon:* ACL, and the units connect to the primary Service\n  over rediss://, sharing one ACL user. All keys are under horizon:.\n- Sessions are shared: unit 1 reads the session unit 0 wrote, and logging out\n  on one unit ends the session on the other.\n- Turning client TLS off and on switches to redis:// and back, with no 500s.\n  Only a brief Apache restart.\n- Removing the relation goes back to DummyCache and deletes the ACL user.\n\nFailure behaviour, as now documented in the README:\n- Valkey hung for 20 s, or Horizon\u0027s ACL user disabled: 500s on both units,\n  login page included. Recovers on its own.\n- Valkey unreachable for about 2 min: units go blocked\n  (\"healthcheck failed: online\"), then return to active afterwards.\n- Primary failover: 500s for about 51 s (31 s Sentinel detection, plus the\n  time until the primary Service follows). No action needed.",
+      "revId": "b32829ba946bee3e38ad43ab620ba10b1bd548d3",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
