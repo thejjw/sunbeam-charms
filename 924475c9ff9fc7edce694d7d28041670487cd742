@@ -33,6 +33,24 @@
       "message": "Can we add this relation in functional tests",
       "revId": "924475c9ff9fc7edce694d7d28041670487cd742",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c8daadd1_94ea691a",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 8
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39548
+      },
+      "writtenOn": "2026-12-04T12:01:27Z",
+      "side": 1,
+      "message": "Good idea, would it be reasonable to add them in one follow-up change for all four charms (keystone, horizon, nova, heat) once they merge?\n\nKeystone and Horizon would go in the identity job, Nova in microovn-core and Heat in microovn-services, with one Valkey unit and client TLS. Doing it together would make it easier to use one shared test class,",
+      "parentUuid": "6e46c55a_d2cf80c4",
+      "revId": "924475c9ff9fc7edce694d7d28041670487cd742",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
