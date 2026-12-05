@@ -1,0 +1,9 @@
+Code-Review+2: Billy Olsen <billy.olsen@canonical.com>
+Workflow+1: Billy Olsen <billy.olsen@canonical.com>
+Code-Review+2: Guillaume Boutry <guillaume.boutry@canonical.com>
+Verified+2: Zuul
+Submitted-by: Zuul
+Submitted-at: Sat, 05 Dec 2026 01:24:26 +0000
+Reviewed-on: https://review.opendev.org/c/openstack/sunbeam-charms/+/1018343
+Project: openstack/sunbeam-charms
+Branch: refs/heads/stable/2025.1
