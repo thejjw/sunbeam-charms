@@ -26,6 +26,7 @@ from unittest.mock import (
 sys.path.append("tests/lib")  # noqa
 sys.path.append("src")  # noqa
 
+import ops.framework
 import ops.model
 import ops_sunbeam.charm as sunbeam_charm
 import ops_sunbeam.test_utils as test_utils
@@ -385,6 +386,84 @@ class TestOSBaseOperatorAPICharm(_TestOSBaseOperatorAPICharm):
             self.harness.charm.internal_url, "http://10.0.0.10:789"
         )
         self.assertEqual(self.harness.charm.public_url, "http://10.0.0.10:789")
+
+    def _add_ceph_access_backend(self, app_name: str, uuid: str) -> int:
+        """Relate a ceph-access provider with complete credentials."""
+        rel_id = test_utils.add_base_ceph_access_relation(
+            self.harness, app_name
+        )
+        test_utils.add_ceph_access_relation_response(
+            self.harness,
+            rel_id,
+            app_name,
+            {"uuid": uuid, "key": f"key-{app_name}"},
+        )
+        return rel_id
+
+    def _not_ready_on_ceph_access_goneaway(self, rel_id: int) -> set:
+        """Remove a relation; mandatory relations not ready during goneaway."""
+        charm = self.harness.charm
+        seen = []
+
+        class _Spy(ops.framework.Object):
+            def on_goneaway(self, event):
+                seen.append(charm.get_mandatory_relations_not_ready(event))
+
+        spy = _Spy(charm, f"ceph-access-spy-{rel_id}")
+        charm.framework.observe(
+            charm.ceph_access.interface.on.goneaway, spy.on_goneaway
+        )
+        self.harness.remove_relation(rel_id)
+        self.assertEqual(len(seen), 1)
+        return seen[0]
+
+    def test_ceph_access_ready_until_last_relation_removed(self) -> None:
+        """A mandatory ceph-access stays ready while one provider remains."""
+        charm = self.harness.charm
+        charm.mandatory_relations.add("ceph-access")
+        charm.ceph_access.mandatory = True
+        first = self._add_ceph_access_backend("ceph-a", "uuid-a")
+        second = self._add_ceph_access_backend("ceph-b", "uuid-b")
+
+        self.assertNotIn(
+            "ceph-access", self._not_ready_on_ceph_access_goneaway(first)
+        )
+        self.assertTrue(charm.ceph_access.ready)
+        self.assertEqual(
+            charm.ceph_access.status.status, ops.model.ActiveStatus("")
+        )
+
+        self.assertIn(
+            "ceph-access", self._not_ready_on_ceph_access_goneaway(second)
+        )
+        self.assertFalse(charm.ceph_access.ready)
+        self.assertEqual(
+            charm.ceph_access.status.status,
+            ops.model.BlockedStatus("integration missing"),
+        )
+
+    def test_optional_ceph_access_never_blocks(self) -> None:
+        """Removing the only optional provider does not block."""
+        charm = self.harness.charm
+        rel_id = self._add_ceph_access_backend("ceph-a", "uuid-a")
+        self.harness.remove_relation(rel_id)
+        self.assertNotIsInstance(
+            charm.ceph_access.status.status, ops.model.BlockedStatus
+        )
+
+    def test_ceph_access_context_lists_every_backend(self) -> None:
+        """The context maps each provider app to its credentials."""
+        self._add_ceph_access_backend("ceph-a", "uuid-a")
+        self._add_ceph_access_backend("ceph-b", "uuid-b")
+        ctxt = self.harness.charm.ceph_access.context()
+        self.assertEqual(
+            ctxt["backends"],
+            {
+                "ceph-a": {"uuid": "uuid-a", "key": "key-ceph-a"},
+                "ceph-b": {"uuid": "uuid-b", "key": "key-ceph-b"},
+            },
+        )
+        self.assertEqual(ctxt["uuid"], "uuid-a")
 
     def test_relation_handlers_ready(self) -> None:
         """Test relation handlers are ready."""

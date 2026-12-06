@@ -359,23 +359,29 @@ def add_amqp_relation_credentials(harness: Harness, rel_id: int) -> None:
     )
 
 
-def add_base_ceph_access_relation(harness: Harness) -> int:
+def add_base_ceph_access_relation(
+    harness: Harness, app_name: str = "cinder-ceph"
+) -> int:
     """Add ceph-access relation."""
-    rel_id = harness.add_relation(
-        "ceph-access", "cinder-ceph", app_data={"a": "b"}
-    )
+    rel_id = harness.add_relation("ceph-access", app_name, app_data={"a": "b"})
     return rel_id
 
 
-def add_ceph_access_relation_response(harness: Harness, rel_id: int) -> None:
+def add_ceph_access_relation_response(
+    harness: Harness,
+    rel_id: int,
+    app_name: str = "cinder-ceph",
+    credentials: dict | None = None,
+) -> None:
     """Add secret data to cinder-access relation."""
-    credentials_content = {"uuid": "svcuser1", "key": "svcpass1"}
-    credentials_id = harness.add_model_secret(
-        "cinder-ceph", credentials_content
-    )
+    credentials_content = credentials or {
+        "uuid": "svcuser1",
+        "key": "svcpass1",
+    }
+    credentials_id = harness.add_model_secret(app_name, credentials_content)
     harness.grant_secret(credentials_id, harness.charm.app.name)
     harness.update_relation_data(
-        rel_id, "cinder-ceph", {"access-credentials": credentials_id}
+        rel_id, app_name, {"access-credentials": credentials_id}
     )
 
 

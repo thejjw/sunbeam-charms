@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Test TestTlsCertificatesHandler for certificate renewals."""
+"""Tests for ops_sunbeam relation handlers."""
 
 from types import (
     SimpleNamespace,
