@@ -18,7 +18,9 @@ Ported from the harness-based test_charm.py into plain pytest style.
 Tests are grouped by functionality: actions, consul, snap, DPDK, OVS.
 """
 
+import base64
 import contextlib
+import gzip
 import json
 import logging
 import os
@@ -46,6 +48,7 @@ import jsonschema
 import ops.testing
 import ops_sunbeam.guard as sunbeam_guard
 import pytest
+import utils
 from charms.nova_k8s.v0.nova_service import (
     NovaServiceRequires,
 )
@@ -156,6 +159,35 @@ class TestActions:
         action_output = harness.run_action("list-nics")
         assert "candidates" in action_output.results["result"]
 
+    def test_list_nics_small_output_is_compacted_in_results(self, harness):
+        """set_results passes small list-nics output through compacted."""
+        harness.begin()
+        harness.charm.get_snap_cache.cache_clear()
+        hypervisor_snap_mock = MagicMock()
+        hypervisor_snap_mock.present = True
+        epa_orchestrator_snap_mock = MagicMock()
+        epa_orchestrator_snap_mock.present = False
+        charm.snap.SnapCache.return_value = {
+            "openstack-hypervisor": hypervisor_snap_mock,
+            "epa-orchestrator": epa_orchestrator_snap_mock,
+        }
+        payload = json.dumps(
+            {"nics": ["eth0", "eth1"], "candidates": ["eth2"]}, indent=2
+        )
+        charm.subprocess.run.return_value = MagicMock(
+            stdout=bytes(payload, "utf-8"),
+            stderr=b"yes things went well",
+            returncode=0,
+        )
+        action_output = harness.run_action("list-nics")
+        results = action_output.results
+        assert set(results) == {"result"}
+        assert json.loads(results["result"]) == json.loads(payload)
+        # compress_large_json re-dumps with compact separators.
+        assert results["result"] == json.dumps(
+            json.loads(payload), separators=(",", ":")
+        )
+
     def test_list_nics_error(self, harness):
         """Raise ActionFailed when subprocess returns non-zero."""
         harness.begin()
@@ -175,6 +207,64 @@ class TestActions:
         )
         with pytest.raises(ops.testing.ActionFailed):
             harness.run_action("list-nics")
+
+    def test_list_nics_large_output_is_compressed_in_results(self, harness):
+        """set_results compresses large list-nics output for action-set argv."""
+        harness.begin()
+        harness.charm.get_snap_cache.cache_clear()
+        hypervisor_snap_mock = MagicMock()
+        hypervisor_snap_mock.present = True
+        epa_orchestrator_snap_mock = MagicMock()
+        epa_orchestrator_snap_mock.present = False
+        charm.snap.SnapCache.return_value = {
+            "openstack-hypervisor": hypervisor_snap_mock,
+            "epa-orchestrator": epa_orchestrator_snap_mock,
+        }
+        filler = "x" * (utils.PLAIN_ARGV_LIMIT + 1)
+        payload = json.dumps(
+            {"nics": [filler], "candidates": ["eth2"]}, separators=(",", ":")
+        )
+        charm.subprocess.run.return_value = MagicMock(
+            stdout=bytes(payload, "utf-8"),
+            stderr=b"yes things went well",
+            returncode=0,
+        )
+        action_output = harness.run_action("list-nics")
+        results = action_output.results
+        assert set(results) == {"result", "result-gz"}
+        assert (
+            f"output too large for plain result ({len(payload)} bytes)"
+            in results["result"]
+        )
+        recovered = json.loads(
+            gzip.decompress(base64.b64decode(results["result-gz"]))
+        )
+        assert recovered == json.loads(payload)
+        # Plain result must contain the human readable note, not the raw JSON.
+        assert '"nics"' not in results["result"]
+
+    def test_list_nics_invalid_json_output_fails_action(self, harness):
+        """Raise ActionFailed when CLI output is not valid JSON."""
+        harness.begin()
+        harness.charm.get_snap_cache.cache_clear()
+        hypervisor_snap_mock = MagicMock()
+        hypervisor_snap_mock.present = True
+        epa_orchestrator_snap_mock = MagicMock()
+        epa_orchestrator_snap_mock.present = False
+        charm.snap.SnapCache.return_value = {
+            "openstack-hypervisor": hypervisor_snap_mock,
+            "epa-orchestrator": epa_orchestrator_snap_mock,
+        }
+        charm.subprocess.run.return_value = MagicMock(
+            stdout=b"not json at all",
+            stderr=b"yes things went well",
+            returncode=0,
+        )
+
+        with pytest.raises(ops.testing.ActionFailed) as exc:
+            harness.run_action("list-nics")
+        # event.fail received the json.JSONDecodeError message.
+        assert "Expecting value" in exc.value.message
 
     def test_list_gpus(self, harness):
         """Action returns gpus on success."""
