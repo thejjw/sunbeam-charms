@@ -481,10 +481,12 @@ class DBHandler(RelationHandler):
 
 @sunbeam_tracing.trace_type
 class ValkeyRequiresHandler(RelationHandler):
-    """Handler for valkey_client relations (e.g. distributed-cache).
+    """Base handler for valkey_client relations.
 
     Requests a Valkey ACL user from the Valkey operator and exposes the
-    connection data as an oslo.cache ready context.
+    connection data, independent of the client that uses it. Subclasses
+    turn it into the configuration a given client expects, e.g.
+    ValkeyCacheHandler for oslo.cache.
 
     The Valkey operator accepts data-interfaces v0 requirers, in which
     case the requested resource (the ACL key pattern, e.g. ``*``) is sent
@@ -500,8 +502,6 @@ class ValkeyRequiresHandler(RelationHandler):
     # The Valkey operator does not publish the Sentinel master name;
     # it is hardcoded to "primary" on the provider side.
     SENTINEL_SERVICE_NAME = "primary"
-    SENTINEL_BACKEND = "dogpile.cache.redis_sentinel"
-    DIRECT_BACKEND = "dogpile.cache.redis"
 
     def __init__(
         self,
@@ -649,11 +649,14 @@ class ValkeyRequiresHandler(RelationHandler):
         }
 
     def context(self) -> dict:
-        """Context containing Valkey connection data for oslo.cache.
+        """Context containing the Valkey connection data.
 
-        The primary is discovered through Sentinel when the provider
-        publishes sentinel endpoints and client TLS is enabled.
-        Otherwise the context points directly at ``endpoints``.
+        Keys: ``username``, ``password``, ``tls_enabled``, ``primary``
+        (``host:port`` of the primary Service) and ``sentinels`` (list of
+        ``host:port``). ``sentinels`` is only filled when Sentinel
+        discovery should be used, in which case ``sentinel_service_name``
+        is set too. ``tls_ca`` and ``tls_cafile`` are set when client TLS
+        is on and the provider publishes a CA.
         """
         data = self.get_relation_data()
         # Equivalent to "if not self.ready", but keeps the credentials
@@ -664,17 +667,21 @@ class ValkeyRequiresHandler(RelationHandler):
         if credentials is None:
             return {}
 
+        tls_enabled = str(credentials["tls"]).lower() == "true"
         ctxt: dict[str, typing.Any] = {
             "username": credentials["username"],
             "password": credentials["password"],
+            "tls_enabled": tls_enabled,
+            # endpoints is the primary Service, e.g. <app>-primary:6379
+            # (or :6380 when client TLS is on).
+            "primary": data["endpoints"].split(",")[0].strip(),
+            "sentinels": [],
         }
 
-        tls_enabled = str(credentials["tls"]).lower() == "true"
         tls_ca = credentials["tls-ca"]
         # The provider publishes the string "None" when there is no CA.
         if tls_ca in (None, "", "None"):
             tls_ca = None
-        ctxt["tls_enabled"] = tls_enabled
         if tls_enabled and tls_ca:
             ctxt["tls_ca"] = tls_ca
             ctxt["tls_cafile"] = self.ca_file_path
@@ -693,21 +700,48 @@ class ValkeyRequiresHandler(RelationHandler):
         ]
         # Sentinel monitors Valkey over peer TLS and always announces the
         # TLS port, so Sentinel discovery only works when client TLS is
-        # enabled. Without it, connect to the primary Service instead.
+        # enabled. Without it, clients connect to the primary Service.
         # https://github.com/canonical/valkey-operator/issues/230
         if sentinels and tls_enabled:
-            ctxt["backend"] = self.SENTINEL_BACKEND
-            ctxt["redis_sentinels"] = ",".join(sentinels)
-            ctxt["redis_sentinel_service_name"] = self.SENTINEL_SERVICE_NAME
-        else:
-            ctxt["backend"] = self.DIRECT_BACKEND
-            # endpoints is the primary Service, e.g. <app>-primary:6379
-            # (or :6380 when client TLS is on).
-            ctxt["redis_server"] = data["endpoints"].split(",")[0].strip()
+            ctxt["sentinels"] = sentinels
+            ctxt["sentinel_service_name"] = self.SENTINEL_SERVICE_NAME
 
         # This context ends up namespaced under the relation name
         # (normalised to fit a python identifier - s/-/_/),
-        # e.g. `distributed_cache.backend` in templates.
+        # e.g. `distributed_cache.username` in templates.
+        return ctxt
+
+
+@sunbeam_tracing.trace_type
+class ValkeyCacheHandler(ValkeyRequiresHandler):
+    """Handler for valkey_client relations used as an oslo.cache backend."""
+
+    SENTINEL_BACKEND = "dogpile.cache.redis_sentinel"
+    DIRECT_BACKEND = "dogpile.cache.redis"
+
+    def context(self) -> dict:
+        """Context containing the oslo.cache options for Valkey."""
+        conn = super().context()
+        if not conn:
+            return {}
+        ctxt: dict[str, typing.Any] = {
+            k: conn[k]
+            for k in (
+                "username",
+                "password",
+                "tls_enabled",
+                "tls_ca",
+                "tls_cafile",
+            )
+            if k in conn
+        }
+        if conn["sentinels"]:
+            ctxt["backend"] = self.SENTINEL_BACKEND
+            ctxt["redis_sentinels"] = ",".join(conn["sentinels"])
+            ctxt["redis_sentinel_service_name"] = conn["sentinel_service_name"]
+        else:
+            ctxt["backend"] = self.DIRECT_BACKEND
+            ctxt["redis_server"] = conn["primary"]
         return ctxt
 
 

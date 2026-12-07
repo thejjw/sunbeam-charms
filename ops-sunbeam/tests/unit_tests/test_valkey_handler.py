@@ -401,6 +401,58 @@ class TestValkeyRequiresHandler(_ValkeyHandlerTestCase):
         )
 
 
+class TestValkeyConnectionContext(_ValkeyHandlerTestCase):
+    """The client-neutral connection context of the base handler."""
+
+    def connection(self) -> dict:
+        """Context of the base class, under the oslo.cache subclass."""
+        return super(
+            sunbeam_rhandlers.ValkeyCacheHandler, self.handler
+        ).context()
+
+    def test_distributed_cache_uses_cache_handler(self) -> None:
+        """distributed-cache is registered with the oslo.cache subclass."""
+        self.assertIsInstance(
+            self.handler, sunbeam_rhandlers.ValkeyCacheHandler
+        )
+
+    def test_connection_direct(self) -> None:
+        """Client TLS off: no Sentinels, the primary Service only."""
+        self.provide(self.add_relation())
+        self.assertEqual(
+            self.connection(),
+            {
+                "username": "relation-5-abc",
+                "password": "s3cret",
+                "tls_enabled": False,
+                "primary": PRIMARY,
+                "sentinels": [],
+            },
+        )
+
+    def test_connection_sentinel(self) -> None:
+        """Client TLS on: Sentinels as a list, plus the CA."""
+        self.provide(self.add_relation(), tls="True", **{"tls-ca": CA})
+        self.assertEqual(
+            self.connection(),
+            {
+                "username": "relation-5-abc",
+                "password": "s3cret",
+                "tls_enabled": True,
+                "tls_ca": CA,
+                "tls_cafile": "/etc/my-service/distributed-cache-ca.pem",
+                "primary": PRIMARY,
+                "sentinels": SENTINELS.split(","),
+                "sentinel_service_name": "primary",
+            },
+        )
+
+    def test_connection_empty_when_not_ready(self) -> None:
+        """No provider data: empty context."""
+        self.add_relation()
+        self.assertEqual(self.connection(), {})
+
+
 class TestOsloCacheTemplate(_ValkeyHandlerTestCase):
     """Render templates/parts/section-oslo-cache from handler contexts."""
 

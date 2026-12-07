@@ -320,7 +320,7 @@ class OSBaseOperatorCharm(
             )
             handlers.append(self.receive_ca_cert)
         if self.can_add_handler("distributed-cache", handlers):
-            self.distributed_cache = sunbeam_rhandlers.ValkeyRequiresHandler(
+            self.distributed_cache = sunbeam_rhandlers.ValkeyCacheHandler(
                 self,
                 "distributed-cache",
                 self.configure_charm,
