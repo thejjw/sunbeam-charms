@@ -28,6 +28,7 @@ from typing import (
     FrozenSet,
 )
 from urllib.parse import (
+    urlencode,
     urlparse,
 )
 
@@ -486,7 +487,8 @@ class ValkeyRequiresHandler(RelationHandler):
     Requests a Valkey ACL user from the Valkey operator and exposes the
     connection data, independent of the client that uses it. Subclasses
     turn it into the configuration a given client expects, e.g.
-    ValkeyCacheHandler for oslo.cache.
+    ValkeyCacheHandler for oslo.cache and ValkeyCoordinationHandler for
+    tooz.
 
     The Valkey operator accepts data-interfaces v0 requirers, in which
     case the requested resource (the ACL key pattern, e.g. ``*``) is sent
@@ -743,6 +745,72 @@ class ValkeyCacheHandler(ValkeyRequiresHandler):
             ctxt["backend"] = self.DIRECT_BACKEND
             ctxt["redis_server"] = conn["primary"]
         return ctxt
+
+
+@sunbeam_tracing.trace_type
+class ValkeyCoordinationHandler(ValkeyRequiresHandler):
+    """Handler for valkey_client relations used for tooz coordination.
+
+    Adds ``backend_url``, a tooz redis URL for the ``[coordination]``
+    section, to the connection data.
+    """
+
+    def __init__(
+        self,
+        charm: "OSBaseOperatorCharm",
+        relation_name: str,
+        callback_f: Callable,
+        resource: str,
+        mandatory: bool = False,
+        ca_file_path: str | None = None,
+        namespace: str | None = None,
+    ) -> None:
+        """Run constructor.
+
+        :param namespace: tooz namespace, the prefix of group and
+            heartbeat keys. Defaults to the application name, so that
+            applications sharing a Valkey do not share groups.
+        """
+        super().__init__(
+            charm, relation_name, callback_f, resource, mandatory, ca_file_path
+        )
+        self.namespace = namespace or charm.app.name
+
+    def context(self) -> dict:
+        """Context containing a tooz backend_url for Valkey."""
+        ctxt = super().context()
+        if not ctxt:
+            return {}
+        ctxt["backend_url"] = self._backend_url(ctxt)
+        return ctxt
+
+    def _backend_url(self, ctxt: dict) -> str:
+        """Build the tooz redis URL from the connection context."""
+        params: list[tuple[str, str]] = []
+        tls_enabled = ctxt["tls_enabled"]
+        if sentinels := ctxt["sentinels"]:
+            host = sentinels[0]
+            params.append(("sentinel", ctxt["sentinel_service_name"]))
+            params.extend(("sentinel_fallback", s) for s in sentinels[1:])
+            # Valkey's Sentinel ACL holds the same client user.
+            params.append(("sentinel_username", ctxt["username"]))
+            params.append(("sentinel_password", ctxt["password"]))
+            if tls_enabled:
+                params.append(("sentinel_ssl", "true"))
+        else:
+            host = ctxt["primary"]
+        if tls_enabled:
+            params.append(("ssl", "true"))
+            if ctxt.get("tls_cafile"):
+                params.append(("ssl_ca_certs", ctxt["tls_cafile"]))
+        params.append(("namespace", self.namespace))
+        # tooz hands the user info to redis-py without percent-decoding
+        # it, so it must not be quoted. The Valkey operator generates
+        # relation-<id> usernames and alphanumeric passwords.
+        return (
+            f"redis://{ctxt['username']}:{ctxt['password']}@{host}"
+            f"?{urlencode(params)}"
+        )
 
 
 @sunbeam_tracing.trace_type

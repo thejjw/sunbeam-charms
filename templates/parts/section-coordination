@@ -1,0 +1,4 @@
+{% if coordination and coordination.backend_url -%}
+[coordination]
+backend_url = {{ coordination.backend_url }}
+{% endif -%}
