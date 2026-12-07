@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "bd56d6be_c203794e",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 10366
+      },
+      "writtenOn": "2026-12-07T12:39:08Z",
+      "side": 1,
+      "message": "Can you cherrypick this change once https://review.opendev.org/c/openstack/sunbeam-charms/+/1019245 is merged",
+      "revId": "3dfea8855b7765406910bcd3c11b5dcfeab744dd",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
