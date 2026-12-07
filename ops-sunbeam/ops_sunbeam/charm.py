@@ -329,6 +329,16 @@ class OSBaseOperatorCharm(
                 ca_file_path=self.distributed_cache_ca_file_path,
             )
             handlers.append(self.distributed_cache)
+        if self.can_add_handler("coordination", handlers):
+            self.coordination = sunbeam_rhandlers.ValkeyCoordinationHandler(
+                self,
+                "coordination",
+                self.configure_charm,
+                self.coordination_resource,
+                "coordination" in self.mandatory_relations,
+                ca_file_path=self.coordination_ca_file_path,
+            )
+            handlers.append(self.coordination)
 
         return handlers
 
@@ -556,6 +566,27 @@ class OSBaseOperatorCharm(
         nova-k8s, whose ``service_name`` is ``nova-api`` but whose config
         lives in ``/etc/nova``. The basename must stay
         ``distributed-cache-ca.pem`` to match the shared template.
+        """
+        return None
+
+    @property
+    def coordination_resource(self) -> str:
+        """Valkey ACL key pattern requested on the coordination relation.
+
+        Defaults to ``*``, all keys. tooz prefixes group and heartbeat
+        keys with its namespace, but not lock keys, so a per-application
+        prefix would deny every lock.
+        """
+        return "*"
+
+    @property
+    def coordination_ca_file_path(self) -> str | None:
+        """Path of the Valkey CA file rendered for coordination.
+
+        ``None`` keeps the handler default,
+        ``/etc/<service_name>/coordination-ca.pem``. Override when the
+        service reads its config from a different directory. The basename
+        must stay ``coordination-ca.pem`` to match the shared template.
         """
         return None
 
