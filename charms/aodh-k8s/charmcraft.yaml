@@ -111,6 +111,10 @@ requires:
     interface: tracing
     optional: true
     limit: 1
+  coordination:
+    interface: valkey_client
+    optional: true
+    limit: 1
 
 provides:
   aodh:
