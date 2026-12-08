@@ -25,6 +25,7 @@ from ops import (
 )
 from ops_sunbeam.test_utils_scenario import (
     amqp_relation_complete,
+    cleanup_database_requires_events,
     identity_credentials_relation_complete,
     identity_credentials_secret,
     k8s_container,
@@ -32,6 +33,13 @@ from ops_sunbeam.test_utils_scenario import (
 )
 
 CHARM_ROOT = Path(__file__).parents[2]
+
+
+@pytest.fixture(autouse=True)
+def _cleanup_db_events():
+    """Remove dynamically-defined events so the next Context can re-create them."""
+    yield
+    cleanup_database_requires_events()
 
 
 def gnocchi_db_relation_complete(

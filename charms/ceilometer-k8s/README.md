@@ -43,6 +43,12 @@ ceilometer-k8s requires the following relations:
 `amqp`: To connect to Rabbitmq
 `gnocchi-db`: To connect to Gnocchi database
 
+ceilometer-k8s also supports the following optional relation:
+
+`coordination`: To use Valkey (interface `valkey_client`) as the tooz
+coordination backend, so that ceilometer-central units split the
+polling work between them
+
 ## OCI Images
 
 The charm by default uses following images:
