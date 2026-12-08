@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "fab3ace8_b481450a",
+        "filename": "ops-sunbeam/ops_sunbeam/charm.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 577,
+      "author": {
+        "id": 38581
+      },
+      "writtenOn": "2026-12-08T23:55:32Z",
+      "side": 1,
+      "message": "Could you elaborate a bit on why we can\u0027t use a more restrictive key pattern here? Is it because the lock keys follow a different naming convention that makes it difficult to match both?",
+      "revId": "d49c1e0b57532443a9a75733b754f3b39828d7c9",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
