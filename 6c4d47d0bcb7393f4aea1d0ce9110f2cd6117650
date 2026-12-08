@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "1855e886_aec3f9f8",
+        "filename": "charms/heat-k8s/src/templates/heat-api-cfn.conf.j2",
+        "patchSetId": 5
+      },
+      "lineNbr": 33,
+      "author": {
+        "id": 25341
+      },
+      "writtenOn": "2026-12-08T23:09:09Z",
+      "side": 1,
+      "message": "question: Should [cache] be in heat-api-cfn.conf?\n\nThe message says heat-engine is the consumer. heat-api-cfn now also gets an enabled [cache] section and the CA file. If nothing in cfn uses the cache, dropping it there means less config and one less file in that container. If it is used, a sentence in the message would explain why it\u0027s there.",
+      "revId": "6c4d47d0bcb7393f4aea1d0ce9110f2cd6117650",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
