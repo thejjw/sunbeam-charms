@@ -135,6 +135,57 @@
       "message": "recheck func-test-openstack-microovn: tempest passed (82/0), MasakariAPIAuditTest failed with FileNotFoundError for openstack/config/defaults.json in the func venv (broken openstacksdk install); same error hit 1015951 and 1016478 on Nov 19, and the job passed on 1011068 at 2026-11-20 06:00, so it looks resolved. Unrelated to this change.",
       "revId": "7e8c0e50660536b76debd5ed91ef917f03f02bf6",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "79c2807d_49a894be",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-08T04:31:04Z",
+      "side": 1,
+      "message": "Automated review (Claude Opus Latest)\nReviewed by: Claude Opus Latest (openrouter/anthropic/claude-opus-5.5)",
+      "revId": "7e8c0e50660536b76debd5ed91ef917f03f02bf6",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "07766be8_4085babb",
+        "filename": "charms/designate-bind-k8s/src/charm.py",
+        "patchSetId": 2
+      },
+      "lineNbr": 286,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-08T04:31:04Z",
+      "side": 1,
+      "message": "**Medium**: IPv6 zone IDs (`%...`) pass `ipaddress.ip_address()`/`ip_network()` validation (here and at :300) and are kept verbatim in `str()`, so newlines, braces, `//`, `#` can reach named.conf.options.j2 (:12/:37) and break or alter named.conf. Fix: reject scoped addresses (`addr.version \u003d\u003d 6 and addr.scope_id`, same for `net.network_address.scope_id`) or require the normalised string to match `^[0-9A-Fa-f:.]+(/\\d+)?$`; add `fe80::1%eth0` and a scope ID with newline/brace to the invalid-case tests.",
+      "revId": "7e8c0e50660536b76debd5ed91ef917f03f02bf6",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "5de296fc_f67f932c",
+        "filename": "charms/designate-bind-k8s/src/charm.py",
+        "patchSetId": 2
+      },
+      "lineNbr": 316,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-08T04:31:04Z",
+      "side": 1,
+      "message": "**Low**: `BindOptionsContext.context()` re-parses config and silently turns `ValueError` into empty lists (also :404-416 duplicates the parsing). Safe only because `_validate_bind_config()` runs first; any other render path would silently drop forwarders/ACL while staying Active. Fix: one shared helper used by both, and let the error propagate or at least `logger.error` it.",
+      "revId": "7e8c0e50660536b76debd5ed91ef917f03f02bf6",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
