@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "84290281_6f329f6d",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39548
+      },
+      "writtenOn": "2026-12-08T17:07:34Z",
+      "side": 1,
+      "message": "Tested on a local Canonical K8s lab: 2 aodh units, 3 valkey units (rev 178) with TLS\nvia self-signed-certificates, and the aodh rock rebuilt with python3-redis (rocks PR).\n\n- No relation: each evaluator takes all 10 test alarms per cycle (DB lock fallback).\n- Relation with TLS: tooz backend_url uses Sentinel + TLS with namespace\u003daodh; CA\n  rendered in the evaluator container only; group/heartbeat keys created in Valkey.\n  Evaluators split the alarms 7/3, no overlap.\n- Evaluator stopped: the other unit takes all 10 at its next cycle. Restarted: rejoins,\n  split 4/6.\n- Valkey primary frozen 60s: Sentinel fails over in ~33s, each evaluator loses one\n  cycle, recovers with no action.\n- TLS removed: switches to a direct connection on 6379, split continues. TLS re-added:\n  back to Sentinel + TLS.\n- Relation removed: charm stays active, [coordination] removed, ACL user deleted,\n  evaluators back to the DB lock.",
+      "revId": "f6dec69bb98d88fff1a93faf60e964f7d6252611",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
