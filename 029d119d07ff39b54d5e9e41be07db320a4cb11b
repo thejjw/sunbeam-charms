@@ -1,0 +1,55 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d751f90c_50704df0",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-08T04:29:46Z",
+      "side": 1,
+      "message": "Automated review (GLM Flash)\nReviewed by: GLM Flash (glm-flash)\n\nSummary: This change flips `san-ip` on the `cinder-volume-dellpowerstore` charm from `type: secret` back to `type: string` in `charmcraft.yaml`, matching how every other cinder storage-driver charm in this repo treats `san-ip` (a management hostname/IP, not a credential). The commit message, `Change-Id`, `Signed-off-by`, and `Closes-Bug: #2161683` trailer are all present and well formed, and all five Zuul check jobs on patch set 2 report SUCCESS (`openstack-tox-linters`, `openstack-tox-pep8`, `openstack-tox-py314`, `openstack-tox-cover`, `charm-build-bin-storage-a`; buildset https://zuul.opendev.org/t/openstack/buildset/d7056b03b7bb41259ddf55d782bdfd0a). However, the charm\u0027s `src/charm.py` was not updated to match the config-type change, and the only adjusted test removes coverage of the `san-ip` field entirely rather than replacing it with a value exercising the new plain-string path, which is why CI stayed green despite a real runtime defect described below.",
+      "revId": "029d119d07ff39b54d5e9e41be07db320a4cb11b",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b09eb1f8_a6b21d8a",
+        "filename": "charms/storage/cinder-volume-dellpowerstore/src/charm.py",
+        "patchSetId": 2
+      },
+      "lineNbr": 73,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-08T04:29:46Z",
+      "side": 1,
+      "message": "**Critical**: _configuration_type_overrides() still wraps san-ip with pydantic.BeforeValidator(sunbeam_storage.secret_validator(\u0027san-ip\u0027)). secret_validator assumes the raw config value is an ops.Secret and calls value.get_content(refresh\u003dTrue). Now that charmcraft.yaml declares san-ip as type: string, Juju will hand the validator a plain str, which has no get_content method, so this raises an uncaught AttributeError. Any unit that actually sets san-ip (the now-intended non-secret usage this patch enables) will crash on config-changed/install instead of rendering the backend config. Inconsistent with sibling Dell drivers (cinder-volume-dellsc, cinder-volume-dellpowerflex) which use no secret unwrapping for san-ip. Fix: drop the stale san-ip override in _configuration_type_overrides() entirely, removing the secret_validator(\u0027san-ip\u0027) wrapper.",
+      "revId": "029d119d07ff39b54d5e9e41be07db320a4cb11b",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a36e9354_7ebaa855",
+        "filename": "charms/storage/cinder-volume-dellpowerstore/tests/unit/conftest.py",
+        "patchSetId": 2
+      },
+      "lineNbr": 71,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-08T04:29:46Z",
+      "side": 1,
+      "message": "**Medium**: complete_state() previously set san-ip to a tracked testing.Secret id; this patch simply deletes that key rather than substituting a plain string (e.g. \u002710.20.30.40\u0027, as cinder-volume-dellsc\u0027s conftest.py does). Because san-ip has no default in charmcraft.yaml and is marked Required, the fixture now exercises the \u0027field missing\u0027 path, not the new \u0027plain string value\u0027 path, so it never calls the secret_validator-wrapped validator and cannot catch the Critical bug above. Fix: add \u0027san-ip\u0027: \u002710.20.30.40\u0027 (or similar) back into complete_state\u0027s config and assert the resulting rendered backend config contains the expected value.",
+      "revId": "029d119d07ff39b54d5e9e41be07db320a4cb11b",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
