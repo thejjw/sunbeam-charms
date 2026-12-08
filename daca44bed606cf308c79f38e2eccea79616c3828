@@ -1,6 +1,40 @@
 {
   "comments": [
     {
+      "unresolved": true,
+      "key": {
+        "uuid": "6b0a5a53_ee4271e0",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 17
+      },
+      "lineNbr": 14,
+      "author": {
+        "id": 25341
+      },
+      "writtenOn": "2026-12-08T19:14:33Z",
+      "side": 1,
+      "message": "question: is the entire commit message still accurate? Claude is telling me that the hypervisor snap backend is not cleared in this commit.",
+      "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "276f336e_6e05da32",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 17
+      },
+      "lineNbr": 33,
+      "author": {
+        "id": 25341
+      },
+      "writtenOn": "2026-12-08T19:14:33Z",
+      "side": 1,
+      "message": "todo: the convention is \u003cprovider\u003e/\u003cmodel\u003e",
+      "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
       "unresolved": false,
       "key": {
         "uuid": "7566acd7_b2de00c0",
@@ -14,6 +48,91 @@
       "writtenOn": "2026-12-06T06:59:15Z",
       "side": 1,
       "message": "LGTM",
+      "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "20fffffc_5b316a2d",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 17
+      },
+      "lineNbr": 63,
+      "author": {
+        "id": 25341
+      },
+      "writtenOn": "2026-12-08T19:14:33Z",
+      "side": 1,
+      "message": "question: This is error prone as changes to the snap may cause incorrect behavior here. Is it known in `snap-cinder-volume` that the errors are mirrored here?",
+      "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d2a21e9a_16ab9069",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 17
+      },
+      "lineNbr": 80,
+      "author": {
+        "id": 25341
+      },
+      "writtenOn": "2026-12-08T19:14:33Z",
+      "side": 1,
+      "message": "todo: missing backtic at the end of the phrase.",
+      "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "02a1387c_37f584cf",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 17
+      },
+      "lineNbr": 160,
+      "author": {
+        "id": 25341
+      },
+      "writtenOn": "2026-12-08T19:14:33Z",
+      "side": 1,
+      "message": "todo: s/consume and existing/consume an existing/",
+      "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f52c7b50_12ee51ad",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 17
+      },
+      "lineNbr": 251,
+      "author": {
+        "id": 25341
+      },
+      "writtenOn": "2026-12-08T19:14:33Z",
+      "side": 1,
+      "message": "question: why are we running _configure_charm every time the update_status hook comes up. By default that is every 5 minutes. This change causes every update-status to run a ceph-check (up to 60s) and a snap write.\n\nAt a minimum this needs a comment by why this is necessary.",
+      "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a6e9e751_2c3d1ce9",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 17
+      },
+      "lineNbr": 258,
+      "author": {
+        "id": 25341
+      },
+      "writtenOn": "2026-12-08T19:14:33Z",
+      "side": 1,
+      "message": "typo in \"pined\"",
       "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
