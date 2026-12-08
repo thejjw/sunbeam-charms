@@ -103,7 +103,17 @@ class CeilometerCentralPebbleHandler(sunbeam_chandlers.ServicePebbleHandler):
         :returns: Container configuration files
         :rtype: List[ContainerConfigFile]
         """
-        return self.charm.container_configs
+        return self.charm.container_configs + [
+            sunbeam_core.ContainerConfigFile(
+                # CA of the Valkey coordination backend, referenced from
+                # [coordination] backend_url. Only the central polling
+                # agent uses coordination.
+                self.charm.coordination.ca_file_path,
+                "root",
+                self.charm.service_group,
+                0o640,
+            ),
+        ]
 
 
 @sunbeam_tracing.trace_type

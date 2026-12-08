@@ -1,4 +1,5 @@
 external-libraries:
+  - charms.data_platform_libs.v0.data_interfaces
   - charms.rabbitmq_k8s.v0.rabbitmq
   - charms.certificate_transfer_interface.v0.certificate_transfer
   - charms.loki_k8s.v1.loki_push_api
@@ -8,6 +9,8 @@ internal-libraries:
   - charms.keystone_k8s.v0.identity_credentials
   - charms.gnocchi_k8s.v0.gnocchi_service
 templates:
+  - coordination-ca.pem.j2
+  - parts/section-coordination
   - parts/identity-data-id-creds
   - parts/section-oslo-messaging-rabbit
   - parts/section-service-credentials-from-identity-service
