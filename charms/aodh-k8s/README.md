@@ -45,6 +45,12 @@ aodh-k8s requires the following relations:
 `ingress-public`: To expose service on public network
 `amqp`: To connect to Rabbitmq
 
+aodh-k8s also supports the following optional relation:
+
+`coordination`: To use Valkey (interface `valkey_client`) as the tooz
+coordination backend, so that aodh-evaluator units split the alarms
+between them
+
 ## OCI Images
 
 The charm by default uses following images:

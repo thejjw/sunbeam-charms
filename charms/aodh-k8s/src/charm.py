@@ -98,6 +98,15 @@ class AODHEvaluatorPebbleHandler(sunbeam_chandlers.ServicePebbleHandler):
                 "aodh",
                 0o640,
             ),
+            sunbeam_core.ContainerConfigFile(
+                # CA of the Valkey coordination backend, referenced from
+                # [coordination] backend_url. The evaluator is the only
+                # aodh service that uses coordination.
+                self.charm.coordination.ca_file_path,
+                "root",
+                "aodh",
+                0o640,
+            ),
         ]
 
 
@@ -253,6 +262,11 @@ class AodhOperatorCharm(sunbeam_charm.OSBaseOperatorAPICharm):
     def service_conf(self) -> str:
         """Service default configuration file."""
         return "/etc/aodh/aodh.conf"
+
+    @property
+    def coordination_ca_file_path(self) -> str:
+        """Valkey CA file for coordination, next to aodh.conf."""
+        return "/etc/aodh/coordination-ca.pem"
 
     @property
     def service_user(self) -> str:
