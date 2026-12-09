@@ -16,6 +16,23 @@
       "message": "LGTM",
       "revId": "7b953232c86e913ac8850d9dcc98a98967d18592",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "9beeb1ec_804db8b4",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38595
+      },
+      "writtenOn": "2026-12-09T14:28:24Z",
+      "side": 1,
+      "message": "Confirmed the cherry-pick provenance.",
+      "revId": "7b953232c86e913ac8850d9dcc98a98967d18592",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
