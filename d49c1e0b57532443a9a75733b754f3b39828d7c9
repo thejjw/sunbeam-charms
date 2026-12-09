@@ -16,6 +16,24 @@
       "message": "Could you elaborate a bit on why we can\u0027t use a more restrictive key pattern here? Is it because the lock keys follow a different naming convention that makes it difficult to match both?",
       "revId": "d49c1e0b57532443a9a75733b754f3b39828d7c9",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "979bde5f_de84d275",
+        "filename": "ops-sunbeam/ops_sunbeam/charm.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 577,
+      "author": {
+        "id": 39548
+      },
+      "writtenOn": "2026-12-09T12:15:45Z",
+      "side": 1,
+      "message": "We could be more restrictive, `tooz` names keys in two different ways:\n- groups and heartbeats: \u003cnamespace\u003e_groups, \u003cnamespace\u003e_group:\u003cgroup_id\u003e, \u003cnamespace\u003e_beats:\u003cmember_id\u003e\n- locks and leader election: b\u0027\u003cnamespace\u003e\u0027_\u003cname\u003e_lock (this comes from a f-string with bytes namespace, so the b\u0027...\u0027 actually ends up in the key)\n\nthe operator only takes a single pattern so it would need to be something like `*\u003cnamespace\u003e*`. I will change it and retest the aodh change.",
+      "parentUuid": "fab3ace8_b481450a",
+      "revId": "d49c1e0b57532443a9a75733b754f3b39828d7c9",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
