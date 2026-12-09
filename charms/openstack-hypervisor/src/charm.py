@@ -681,7 +681,8 @@ class HypervisorOperatorCharm(sunbeam_charm.OSBaseOperatorCharm):
             ops.MaintenanceStatus("Configuring encrypted instance storage")
         )
         hypervisor_snap = self.get_snap_cache()[HYPERVISOR_SNAP_NAME]
-        # Persist the mount definition before stopping nova-compute.
+        # Validate the mount configuration before stopping nova-compute.
+        # The fstab entry is persisted once the storage is confirmed mounted.
         if encrypted_storage.prepare_encrypted_storage(result.mapper_path):
             if hypervisor_snap.services["nova-compute"].get("active"):
                 try:
