@@ -33,6 +33,24 @@
       "message": "**Medium**: Using the walrus operator `if value :\u003d config(option):` filters out not just None/unset but also any falsy value, including an explicitly configured empty string. If an operator sets external-bridge-address\u003d\"\" to intentionally clear/reset the value, this charm will silently skip it rather than clearing the snap setting, so the old value stays. Consider checking `config(option) is not None` if clearing via empty string should be supported, or document that clearing is not supported through this path.",
       "revId": "ed2d12990b80c14f20e59cb69236d340bc1fb684",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "af20f35a_63073773",
+        "filename": "charms/openstack-hypervisor/src/charm.py",
+        "patchSetId": 2
+      },
+      "lineNbr": 1199,
+      "author": {
+        "id": 35761
+      },
+      "writtenOn": "2026-12-09T08:17:30Z",
+      "side": 1,
+      "message": "It\u0027s expected.",
+      "parentUuid": "1d78af10_e1d54926",
+      "revId": "ed2d12990b80c14f20e59cb69236d340bc1fb684",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
