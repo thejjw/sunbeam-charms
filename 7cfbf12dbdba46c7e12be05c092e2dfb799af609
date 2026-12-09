@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "2987997f_b3f2f877",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39548
+      },
+      "writtenOn": "2026-12-09T12:44:18Z",
+      "side": 1,
+      "message": "During end to end testing, I found a race condition with valkey startup. When the coordination relation is added, Valkey publishes the credentials about 25 s before Sentinel accepts the user. The charm restarts ceilometer-central right away and calls the tooz coordinator start once with no retry, so the polling worker dies.\n\nThe cotyledon master stays up, so pebble and the charm report active while nothing is polled. I could only recover with a manual restart. aodh hits the same race, but its evaluator retries.",
+      "revId": "7cfbf12dbdba46c7e12be05c092e2dfb799af609",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
