@@ -18,6 +18,24 @@
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "c3efdded_13960c98",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 17
+      },
+      "lineNbr": 14,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-09T18:56:09Z",
+      "side": 1,
+      "message": "Not entirely, this charm only clears its backend from the cinder-volume snap (`_on_remove`). The hypervisor side is handled by the openstack-hypervisor charm, which unsets `ceph-access.\u003capp\u003e` and then drops the libvirt secret once the ceph-access relation is gone (previous change in this series). The message now says that, and also describes the update-status change below.",
+      "parentUuid": "6b0a5a53_ee4271e0",
+      "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "276f336e_6e05da32",
@@ -31,6 +49,24 @@
       "writtenOn": "2026-12-08T19:14:33Z",
       "side": 1,
       "message": "todo: the convention is \u003cprovider\u003e/\u003cmodel\u003e",
+      "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "76375b42_2103fff0",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 17
+      },
+      "lineNbr": 33,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-09T18:56:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "276f336e_6e05da32",
       "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
@@ -69,6 +105,24 @@
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "33ebf8aa_ab3ac4cd",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 17
+      },
+      "lineNbr": 63,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-09T18:56:09Z",
+      "side": 1,
+      "message": "Yes, it is known on both sides. In snap-cinder-volume (#113) the `ceph_check` module docstring states the exit code is part of the contract with this charm, `Result`\u0027s docstring says it is mirrored here, and `test_codes_match_charm_contract` fails if any value is renumbered. This side now has the twin test (`test_codes_match_snap_contract`) and the docstring points at the snap\u0027s module. A code the charm doesn\u0027t know maps to `ERROR`, so a new snap code blocks the backend with the generic message rather than crashing the hook (`test_unknown_rc_blocks`).",
+      "parentUuid": "20fffffc_5b316a2d",
+      "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "d2a21e9a_16ab9069",
@@ -82,6 +136,24 @@
       "writtenOn": "2026-12-08T19:14:33Z",
       "side": 1,
       "message": "todo: missing backtic at the end of the phrase.",
+      "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d1fa7f1c_5a21732c",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 17
+      },
+      "lineNbr": 80,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-09T18:56:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "d2a21e9a_16ab9069",
       "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
@@ -103,6 +175,24 @@
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "fe851094_a4436507",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 17
+      },
+      "lineNbr": 160,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-09T18:56:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "02a1387c_37f584cf",
+      "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "f52c7b50_12ee51ad",
@@ -120,6 +210,24 @@
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "1010188c_090e321f",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 17
+      },
+      "lineNbr": 251,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-09T18:56:09Z",
+      "side": 1,
+      "message": "Good catch. Besides the `ceph-check`, every run went through `set_snap_data`, which re-sends all backend settings and so it ran snap\u0027s configure hook every five minutes (default cadence).\n\nThe re-check itself is needed: a missing pool, missing caps, or an unreachable cluster is fixed outside Juju and raises no event, so update-status is the only way a blocked backend returns to active. It is now linmited to that case: `configure_snap` sets `ceph_check_pending` before the check and clears it only once the backend is ready, and update-status only calls `configure_charm` while `ceph_check_pending` is set. A verified backend runs no check and writes nothing on udpate-status (`test_update_status_skips_verified_backen). The handler\u0027s docstring explains why the hook is observed for future reference.",
+      "parentUuid": "f52c7b50_12ee51ad",
+      "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "a6e9e751_2c3d1ce9",
@@ -133,6 +241,24 @@
       "writtenOn": "2026-12-08T19:14:33Z",
       "side": 1,
       "message": "typo in \"pined\"",
+      "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "30108683_38e8f5ce",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 17
+      },
+      "lineNbr": 258,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-09T18:56:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "a6e9e751_2c3d1ce9",
       "revId": "daca44bed606cf308c79f38e2eccea79616c3828",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
