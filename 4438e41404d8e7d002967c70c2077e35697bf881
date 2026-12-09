@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d9a03255_5b9ea093",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38595
+      },
+      "writtenOn": "2026-12-09T14:30:18Z",
+      "side": 1,
+      "message": "Looks like sunbeam-ndr-contract\u003d\u003d2027.1.0.dev0 is only available for Python 3.12+",
+      "revId": "4438e41404d8e7d002967c70c2077e35697bf881",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
