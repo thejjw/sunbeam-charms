@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d8797171_ed3ac487",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 10366
+      },
+      "writtenOn": "2026-12-10T05:18:44Z",
+      "side": 1,
+      "message": "LGTM",
+      "revId": "b7ba2db851c20ccd34a256fdd3cccd266741c9a4",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "7f01e737_eb0e3cda",
+        "filename": "charms/openstack-hypervisor/src/utils.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 214,
+      "author": {
+        "id": 10366
+      },
+      "writtenOn": "2026-12-10T05:18:44Z",
+      "side": 1,
+      "message": "nit: should be json_payload",
+      "revId": "b7ba2db851c20ccd34a256fdd3cccd266741c9a4",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
