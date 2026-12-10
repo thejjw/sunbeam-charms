@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ac91b889_2c2b217b",
+        "filename": "charms/storage/cinder-volume-dellpowerstore/charmcraft.yaml",
+        "patchSetId": 3
+      },
+      "lineNbr": 55,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-10T04:39:47Z",
+      "side": 1,
+      "message": "**Low**: The san-ip description text was not updated to reflect that the value is no longer a secret reference; a one-line note that this is plain-text (as most sibling charms phrase it) would help operators used to the secret workflow understand the config has changed shape.",
+      "revId": "f7b7e12c23c4937715d17c96a71d5d607e68d222",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "70015c43_13e22cea",
+        "filename": "charms/storage/cinder-volume-dellpowerstore/charmcraft.yaml",
+        "patchSetId": 3
+      },
+      "lineNbr": 57,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-10T04:39:47Z",
+      "side": 1,
+      "message": "**Medium**: No migration path is provided for any deployment that already configured san-ip as a Juju secret under the previous revision. After this change, self.config[\"san-ip\"] will return whatever raw value is already stored (a secret: URI for upgraded units that never re-run juju config), and since secret_validator is removed, the charm would silently configure Dell PowerStore\u0027s san_ip driver option to the literal secret URI string instead of an IP, breaking cinder-volume for that backend with no validation error. Suggested fix: note in the commit message/release notes that operators with san-ip as a secret must re-run juju config \u003capp\u003e san-ip\u003d\u003cip\u003e after upgrading, or add an upgrade-handler shim that detects a secret: URI and warns clearly.",
+      "revId": "f7b7e12c23c4937715d17c96a71d5d607e68d222",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
