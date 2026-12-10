@@ -16,6 +16,23 @@
       "message": "recheck pep8 retry_limit",
       "revId": "a5a169bb24c7a5c8d25db4f83f596749b97cbd40",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c05dbadd_920c8abd",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 9
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 35761
+      },
+      "writtenOn": "2026-12-10T08:00:09Z",
+      "side": 1,
+      "message": "recheck retry_limit",
+      "revId": "a5a169bb24c7a5c8d25db4f83f596749b97cbd40",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
