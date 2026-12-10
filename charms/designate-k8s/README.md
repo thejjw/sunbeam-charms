@@ -45,6 +45,13 @@ designate-k8s requires the following relations:
 - `ingress-public`: To expose service on public network
 - `dns-backend`: To register DNS records
 
+designate-k8s also supports the following optional relation:
+
+- `coordination`: To use Valkey (interface `valkey_client`) as the tooz
+  coordination backend, so that designate-producer units split the
+  periodic tasks between them and designate-central units share the
+  zone locks
+
 ## OCI Images
 
 The charm by default uses following images:

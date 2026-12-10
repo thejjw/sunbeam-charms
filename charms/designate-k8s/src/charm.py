@@ -163,6 +163,14 @@ class DesignatePebbleHandler(sunbeam_chandlers.WSGIPebbleHandler):
                     "designate",
                     "designate",
                 ),
+                sunbeam_core.ContainerConfigFile(
+                    # CA of the Valkey coordination backend, referenced
+                    # from [coordination] backend_url.
+                    self.charm.coordination.ca_file_path,
+                    "root",
+                    "designate",
+                    0o640,
+                ),
             ]
         )
         return _cconfig

@@ -16,11 +16,16 @@
 
 """Scenario (ops.testing state-transition) tests for designate-k8s."""
 
+import configparser
 from dataclasses import (
     replace,
 )
 from pathlib import (
     Path,
+)
+from urllib.parse import (
+    parse_qs,
+    urlparse,
 )
 
 import pytest
@@ -36,6 +41,8 @@ from ops_sunbeam.test_utils_scenario import (
     assert_unit_status,
     k8s_api_container,
     mandatory_relations_from_charmcraft,
+    valkey_credentials_secret,
+    valkey_relation_complete,
 )
 
 CHARM_ROOT = Path(__file__).parents[2]
@@ -247,3 +254,112 @@ class TestPoolsYamlMultiTarget:
             "/etc/designate/pools.yaml",
             ["bind-2.bind-endpoints.openstack.svc.cluster.local"],
         )
+
+
+COORDINATION_CA = (
+    "-----BEGIN CERTIFICATE-----\n"
+    "MIIBvalkeytestca\n"
+    "-----END CERTIFICATE-----"
+)
+
+
+def _coordination_section(state_out, ctx) -> dict:
+    """Return the [coordination] section of the rendered designate.conf."""
+    path = assert_config_file_exists(
+        state_out, ctx, "designate", "/etc/designate/designate.conf"
+    )
+    parser = configparser.RawConfigParser(
+        strict=False, default_section="__unused__"
+    )
+    parser.read_string(path.read_text())
+    if not parser.has_section("coordination"):
+        return {}
+    return dict(parser["coordination"])
+
+
+def _coordination_ca(state_out, ctx) -> str:
+    """Return the content of the rendered Valkey CA file."""
+    path = assert_config_file_exists(
+        state_out, ctx, "designate", "/etc/designate/coordination-ca.pem"
+    )
+    return path.read_text().strip()
+
+
+def _with_coordination(state, relation):
+    """Return a copy of state with the coordination relation and secret."""
+    return replace(
+        state,
+        relations=[*state.relations, relation],
+        secrets=[*state.secrets, valkey_credentials_secret()],
+    )
+
+
+class TestCoordination:
+    """Optional coordination (Valkey) relation renders [coordination]."""
+
+    def test_no_relation_no_coordination(self, ctx, complete_state):
+        """Without the relation no [coordination] section is rendered."""
+        state_out = ctx.run(ctx.on.config_changed(), complete_state)
+
+        assert state_out.unit_status == testing.ActiveStatus("")
+        assert _coordination_section(state_out, ctx) == {}
+        assert _coordination_ca(state_out, ctx) == ""
+
+    def test_relation_tls_off_direct(self, ctx, complete_state):
+        """Client TLS off: tooz connects to the primary Service."""
+        relation = valkey_relation_complete(endpoint="coordination")
+        state_in = _with_coordination(complete_state, relation)
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        assert state_out.unit_status == testing.ActiveStatus("")
+        assert _coordination_section(state_out, ctx) == {
+            "backend_url": (
+                "redis://relation-5-abc:s3cret@"
+                "valkey-primary.m.svc.cluster.local:6379"
+                f"?namespace={ctx.app_name}"
+            )
+        }
+        assert _coordination_ca(state_out, ctx) == ""
+
+    def test_relation_tls_on_sentinel(self, ctx, complete_state):
+        """Client TLS on: Sentinel discovery over TLS with the Valkey CA."""
+        relation = valkey_relation_complete(
+            endpoint="coordination", tls=True, tls_ca=COORDINATION_CA
+        )
+        state_in = _with_coordination(complete_state, relation)
+        state_out = ctx.run(ctx.on.config_changed(), state_in)
+
+        assert state_out.unit_status == testing.ActiveStatus("")
+        url = urlparse(_coordination_section(state_out, ctx)["backend_url"])
+        query = parse_qs(url.query)
+        assert url.hostname == "valkey-0.valkey-endpoints.m.svc.cluster.local"
+        assert url.port == 26380
+        assert query["sentinel"] == ["primary"]
+        assert len(query["sentinel_fallback"]) == 2
+        assert query["ssl"] == ["true"]
+        assert query["sentinel_ssl"] == ["true"]
+        assert query["ssl_ca_certs"] == ["/etc/designate/coordination-ca.pem"]
+        assert query["namespace"] == [ctx.app_name]
+        assert _coordination_ca(state_out, ctx) == COORDINATION_CA
+
+    def test_requests_namespace_keys(self, ctx, complete_state):
+        """Leader requests the keys of the app's tooz namespace."""
+        relation = testing.Relation(
+            endpoint="coordination", remote_app_name="valkey"
+        )
+        state_in = replace(
+            complete_state, relations=[*complete_state.relations, relation]
+        )
+        state_out = ctx.run(ctx.on.relation_created(relation), state_in)
+
+        data = state_out.get_relation(relation.id).local_app_data
+        assert data["database"] == "*designate-k8s*"
+
+    def test_relation_broken_removes_coordination(self, ctx, complete_state):
+        """Removing the optional relation drops the section, stays active."""
+        relation = valkey_relation_complete(endpoint="coordination")
+        state_in = _with_coordination(complete_state, relation)
+        state_out = ctx.run(ctx.on.relation_broken(relation), state_in)
+
+        assert state_out.unit_status == testing.ActiveStatus("")
+        assert _coordination_section(state_out, ctx) == {}
