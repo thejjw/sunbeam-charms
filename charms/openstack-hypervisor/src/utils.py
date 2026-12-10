@@ -16,7 +16,9 @@
 
 """Utility helper functions."""
 
+import base64
 import collections
+import gzip
 import json
 import logging
 import os
@@ -28,6 +30,15 @@ from typing import (
 import netifaces
 
 logger = logging.getLogger(__name__)
+
+
+# `action-set` passes each result as one argv string, which the kernel caps at
+# 128 KiB (ops docs: "around 100KB"). Compress larger JSON results.
+PLAIN_ARGV_LIMIT = 90_000
+
+
+class ActionResultTooLargeError(Exception):
+    """Action result exceeds the action-set argument limit even compressed."""
 
 
 def _get_default_gw_iface_fallback() -> Optional[str]:
@@ -193,3 +204,37 @@ def get_systemd_unit_status(unit_name: str) -> dict[str, str] | None:
             "active_state": unit_info["active"],
             "substate": unit_info["sub"],
         }
+
+
+def compress_large_json(
+    json_payload: str, key: str = "result"
+) -> dict[str, str]:
+    """Compress large argv value for ``action-set`` subprocess call.
+
+    :param argv_value: Argument value to be set, json string
+    :type: str
+    :param key: Argument key, compressed value will be stored under ``<key>-gz``
+    :type: str
+    :returns: Arguments dict. If compacted value fits under argv limit, single
+        ``key: argv_value`` is set, otherwise under ``key-gz`` gzip compressed,
+        base64 encoded value is stored with human readable note under ``key``
+    :rtype: dict[str, str]
+    :raises ValueError: If not valid json string was provided
+    :raises ActionResultTooLargeError: Json is larger as limit, even compressed
+    """
+    compact = json.dumps(json.loads(json_payload), separators=(",", ":"))
+    if len(compact) <= PLAIN_ARGV_LIMIT:
+        return {key: compact}
+    compressed = base64.b64encode(gzip.compress(compact.encode(), 9)).decode()
+    if len(compressed) > PLAIN_ARGV_LIMIT:
+        raise ActionResultTooLargeError(
+            f"{key} too large even compressed: {len(compressed)} bytes, "
+            f"limit is {PLAIN_ARGV_LIMIT}"
+        )
+    return {
+        key: (
+            f"output too large for plain result ({len(compact)} bytes); "
+            f"gzip+base64 JSON in '{key}-gz', requires aware sunbeam client"
+        ),
+        f"{key}-gz": compressed,
+    }
