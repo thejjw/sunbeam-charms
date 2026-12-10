@@ -1,0 +1,17 @@
+[project]
+name = "sunbeam-vendor-data"
+version = "0.1.0"
+requires-python = "~=3.14.0"
+dependencies = [
+    "sunbeam-vendor-data-contract @ git+https://github.com/ggouzi/sunbeam-libs.git@feat/vendor-data-contract#subdirectory=packages/vendor-data-contract",
+    "ops==3.6.0",
+    "jsonschema",
+    "pytest",
+    "pytest-mock",
+    "coverage",
+    "pyyaml",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+pythonpath = ["src", "lib"]

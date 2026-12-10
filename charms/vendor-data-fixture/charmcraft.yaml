@@ -1,0 +1,74 @@
+type: charm
+name: vendor-data-fixture
+summary: Dynamic vendor-data HTTPS fixture
+description: |
+  Fixture HTTPS provider for flowing dynamic Nova vendor data.  It validates
+  the dedicated Keystone caller, resolves per-project/instance payloads,
+  counts lookups and can simulate slow or invalid responses.
+assumes:
+  - juju >= 3.1
+
+base: ubuntu@26.04
+platforms:
+  amd64:
+  arm64:
+  s390x:
+
+provides:
+  send-ca-cert:
+    interface: certificate_transfer
+
+config:
+  options:
+    port:
+      type: int
+      default: 8443
+    external-hostname:
+      type: string
+      default: ""
+      description: Hostname or IP used in the fixture URL and certificate SAN.
+    keystone-auth-url:
+      type: string
+      default: ""
+      description: Keystone v3 URL used to validate the caller token.
+    project-payloads:
+      type: string
+      default: "{}"
+      description: |
+        JSON object of target -> project ID -> payload.  Use a string payload
+        for the cloud-init target; other targets can return any JSON value.
+    instance-payloads:
+      type: string
+      default: "{}"
+      description: |
+        JSON object of target -> instance ID -> payload.  Takes precedence over
+        project-payloads.
+    delay-seconds:
+      type: int
+      default: 0
+    delay-targets:
+      type: string
+      default: ""
+      description: Comma-separated targets that should respond slowly.
+    invalid-targets:
+      type: string
+      default: ""
+      description: Comma-separated targets that should return a 500.
+    ca-validity-days:
+      type: int
+      default: 365
+
+parts:
+  charm:
+    plugin: uv
+    source: .
+    build-snaps:
+      - astral-uv
+    build-packages:
+      - git
+      - gcc
+      - python3-dev
+      - libffi-dev
+      - libssl-dev
+      - pkg-config
+      - openssl

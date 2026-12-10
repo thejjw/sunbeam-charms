@@ -7,6 +7,7 @@ version = "2026.2"
 requires-python = "~=3.14.0"
 
 dependencies = [
+    "sunbeam-vendor-data-contract @ git+https://github.com/ggouzi/sunbeam-libs.git@feat/vendor-data-contract#subdirectory=packages/vendor-data-contract",
     "charmlibs-interfaces-tls-certificates~=1.10",
     "cryptography",
     "jinja2",

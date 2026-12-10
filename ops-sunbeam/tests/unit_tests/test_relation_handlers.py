@@ -14,6 +14,7 @@
 
 """Tests for ops_sunbeam relation handlers."""
 
+import unittest
 from types import (
     SimpleNamespace,
 )
@@ -1108,6 +1109,53 @@ class TestTlsCertificatesHandler(test_utils.CharmTestCase):
             [mock_default_request],
         )
         self.handler.interface.sync.assert_called_once()
+
+
+class TestCertificateTransferRequiresHandler(unittest.TestCase):
+    """Tests for CertificateTransferRequiresHandler.context."""
+
+    def test_ca_bundle_aggregates_all_relations(self):
+        """Aggregate CA and chain certificates from every relation."""
+        from ops.model import (
+            Unit,
+        )
+
+        remote1 = MagicMock(spec=Unit)
+        remote2 = MagicMock(spec=Unit)
+        local = MagicMock(spec=Unit)
+        relation1 = MagicMock()
+        relation1.data = {
+            remote1: {"ca": "CA-1", "chain": '["CHAIN-1"]'},
+            local: {"ca": "IGNORED"},
+        }
+        relation2 = MagicMock()
+        relation2.data = {
+            remote2: {"ca": "CA-2", "chain": '["CA-1", "CHAIN-2"]'},
+        }
+        handler = MagicMock()
+        handler.relation_name = "receive-ca-cert"
+        handler.model.unit = local
+        handler.model.relations = {"receive-ca-cert": [relation1, relation2]}
+
+        context = sunbeam_rhandlers.CertificateTransferRequiresHandler.context(
+            handler
+        )
+
+        self.assertEqual(
+            context, {"ca_bundle": "CA-1\nCHAIN-1\nCA-2\nCHAIN-2"}
+        )
+
+    def test_ca_bundle_empty_without_relations(self):
+        """No relations means no CA bundle."""
+        handler = MagicMock()
+        handler.relation_name = "receive-ca-cert"
+        handler.model.relations = {"receive-ca-cert": []}
+
+        context = sunbeam_rhandlers.CertificateTransferRequiresHandler.context(
+            handler
+        )
+
+        self.assertEqual(context, {})
 
 
 if __name__ == "__main__":

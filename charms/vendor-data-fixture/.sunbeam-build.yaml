@@ -1,0 +1,4 @@
+external-libraries:
+  - charms.certificate_transfer_interface.v0.certificate_transfer
+internal-libraries: []
+templates: []

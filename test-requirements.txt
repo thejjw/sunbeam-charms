@@ -37,3 +37,6 @@ vaultlocker-interfaces @ git+https://github.com/canonical/charm-vaultlocker.git@
 charmlibs-apt  # sunbeam-machine
 charmlibs-snap  # sunbeam-machine
 sunbeam-ndr-contract==2027.1.0.dev0  # openstack-network-agents
+# nova-k8s, openstack-hypervisor, sunbeam-vendor-data
+# TODO: switch to canonical/sunbeam-libs (or PyPI) once the package lands
+sunbeam-vendor-data-contract @ git+https://github.com/ggouzi/sunbeam-libs.git@feat/vendor-data-contract#subdirectory=packages/vendor-data-contract

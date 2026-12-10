@@ -18,14 +18,17 @@
 This charm provide Nova services as part of an OpenStack deployment
 """
 
+import copy
 import json
 import logging
 import socket
 import uuid
 from typing import (
     Callable,
+    Dict,
     List,
     Mapping,
+    Optional,
 )
 
 import charms.sunbeam_nova_compute_operator.v0.cloud_compute as cloud_compute
@@ -52,6 +55,10 @@ from charms.traefik_k8s.v2.ingress import (
 from ops.pebble import (
     ExecError,
 )
+from sunbeam_vendor_data_contract import relation as vendor_data_relation
+from sunbeam_vendor_data_contract import (
+    vendor_data,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +71,16 @@ NOVA_SPICEPROXY_INGRESS_NAME = "nova-spiceproxy"
 NOVA_SPICEPROXY_INGRESS_PORT = 6082
 NOVA_METADATA_PORT = 8775
 NOVA_METADATA_INGRESS_SUFFIX = "-metadata"
+
+VENDOR_DATA_RELATION = "vendor-data"
+NOVA_SERVICE_RELATION = "nova-service"
+VENDOR_DATA_DATABAG_KEY = "vendor-data"
+VENDOR_DATA_SECRET_LABEL = "vendor-data-credential"
+VENDOR_DATA_SECRET_ID_KEY = "vendor-data-credential-secret-id"
+VENDOR_DATA_PUBLISHED_KEY = "vendor-data-published-payload"
+VENDOR_DATA_CA_PATH = "/usr/local/share/ca-certificates/ca-bundle.pem"
+VENDOR_DATA_STATIC_PATH = "/etc/nova/vendor_data.json"
+VENDOR_DATA_DISABLED_REVISION = "disabled"
 
 
 @sunbeam_tracing.trace_type
@@ -122,6 +139,261 @@ class NovaConfigContext(sunbeam_ctxts.ConfigContext):
         )
 
         return ctxt
+
+
+@sunbeam_tracing.trace_type
+class VendorDataConfigContext(sunbeam_ctxts.ConfigContext):
+    """Render Nova's dynamic vendor-data configuration."""
+
+    def context(self) -> dict:
+        """Vendor-data options for nova.conf and the static JSON file."""
+        handler = getattr(self.charm, "vendor_data", None)
+        provider = handler.provider if handler else None
+        credential = handler.credential if handler else None
+        static_data = handler.static_data if handler else None
+
+        dynamic = provider.get("dynamic") if provider else None
+        auth_url = self._auth_url() if dynamic else ""
+        ca_bundle = self._ca_bundle()
+
+        targets = ""
+        connect_timeout = 0
+        read_timeout = 0
+        failure_fatal = False
+        ca_fingerprints: List[str] = []
+        if dynamic:
+            targets = ",".join(
+                f"{name}@{url}"
+                for name, url in sorted(dynamic["targets"].items())
+            )
+            connect_timeout = dynamic["connect_timeout"]
+            read_timeout = dynamic["read_timeout"]
+            failure_fatal = dynamic["failure_fatal"]
+            ca_fingerprints = dynamic.get("ca_fingerprints", [])
+
+        ca_ready = vendor_data.bundle_has_fingerprints(
+            ca_bundle, ca_fingerprints
+        )
+        dynamic_enabled = bool(
+            dynamic and credential and auth_url and ca_ready
+        )
+        static_enabled = static_data is not None
+        enabled = dynamic_enabled or static_enabled
+
+        ssl_certfile = ""
+        if dynamic_enabled and ca_fingerprints:
+            ssl_certfile = VENDOR_DATA_CA_PATH
+
+        if dynamic_enabled:
+            providers = "StaticJSON, DynamicJSON"
+        elif static_enabled:
+            providers = "StaticJSON"
+        else:
+            providers = ""
+
+        static_json = (
+            json.dumps(
+                static_data,
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+            )
+            if static_enabled
+            else "{}"
+        )
+
+        return {
+            "enabled": enabled,
+            "providers": providers,
+            "dynamic_enabled": dynamic_enabled,
+            "static_enabled": static_enabled,
+            "dynamic_targets": targets,
+            "connect_timeout": connect_timeout,
+            "read_timeout": read_timeout,
+            "failure_fatal": failure_fatal,
+            "ca_fingerprints": ca_fingerprints,
+            "ssl_certfile": ssl_certfile,
+            "static_json": static_json,
+            "auth_url": auth_url if dynamic_enabled else "",
+            "application_credential_id": (
+                credential.credential_id if dynamic_enabled else ""
+            ),
+            "application_credential_secret": (
+                credential.credential_secret if dynamic_enabled else ""
+            ),
+            "ca_bundle": ca_bundle,
+        }
+
+    def _ca_bundle(self) -> str:
+        handler = getattr(self.charm, "receive_ca_cert", None)
+        if handler is None:
+            return ""
+        try:
+            return handler.context().get("ca_bundle", "")
+        except Exception:
+            logger.debug("Unable to read CA bundle", exc_info=True)
+            return ""
+
+    def _auth_url(self) -> str:
+        handler = getattr(self.charm, "id_svc", None)
+        if handler is None:
+            return ""
+        try:
+            ctx = handler.context()
+        except Exception:
+            logger.debug("Unable to read identity-service data", exc_info=True)
+            return ""
+        if ctx.get("admin_auth_url"):
+            return ctx["admin_auth_url"]
+        if ctx.get("internal_auth_url"):
+            return ctx["internal_auth_url"]
+        # Fail closed: host/protocol fields without an explicit auth URL
+        # cannot produce a valid Keystone v3 endpoint (the versioned path
+        # is mandatory), so dynamic lookup is disabled until the identity
+        # relation provides a full auth URL.
+        return ""
+
+
+@sunbeam_tracing.trace_type
+class VendorDataRequiresHandler(sunbeam_rhandlers.RelationHandler):
+    """Handle the openstack_vendor_data relation on the consumer side."""
+
+    def setup_event_handler(self) -> ops.Object:
+        """Configure vendor-data relation event handlers."""
+        logger.debug("Setting up vendor-data event handler")
+        vd = vendor_data_relation.VendorDataRequires(
+            self.charm, self.relation_name
+        )
+        self.framework.observe(vd.on.provider_changed, self._on_changed)
+        self.framework.observe(vd.on.goneaway, self._on_goneaway)
+        return vd
+
+    def context(self) -> dict:
+        """Export no relation context; the config context reads the data."""
+        return {}
+
+    def _on_changed(self, event: ops.framework.EventBase) -> None:
+        logger.debug("Vendor-data provider configuration changed")
+        self.charm._vendor_data_goneaway = False
+        self.callback_f(event)
+
+    def _on_goneaway(self, event: ops.framework.EventBase) -> None:
+        logger.debug("Vendor-data relation departed or broken")
+        # Relation data may remain readable while the broken event is
+        # processed, so force the configuration to be withdrawn.
+        self.charm._vendor_data_goneaway = True
+        self.callback_f(event)
+
+    @property
+    def ready(self) -> bool:
+        """Whether a valid provider configuration is available."""
+        provider = self.provider
+        if provider is None:
+            return False
+        dynamic = provider.get("dynamic")
+        if dynamic:
+            expected = dynamic.get("ca_fingerprints") or []
+            if expected and not vendor_data.bundle_has_fingerprints(
+                self._ca_bundle(), expected
+            ):
+                return False
+        return True
+
+    def _ca_bundle(self) -> str:
+        handler = getattr(self.charm, "receive_ca_cert", None)
+        if handler is None:
+            return ""
+        try:
+            return handler.context().get("ca_bundle", "")
+        except Exception:
+            logger.debug("Unable to read CA bundle", exc_info=True)
+            return ""
+
+    def _cached_provider_payload(self) -> str:
+        """Return the last valid provider value cached in charm state."""
+        return getattr(self.charm._state, "vendor_data_provider", "")
+
+    def _set_cached_provider_payload(self, payload: str) -> None:
+        if self._cached_provider_payload() != payload:
+            self.charm._state.vendor_data_provider = payload
+
+    def _cached_provider(self) -> Optional[Dict]:
+        payload = self._cached_provider_payload()
+        if not payload:
+            return None
+        try:
+            return vendor_data.deserialize_vendor_data(payload)
+        except vendor_data.VendorDataError:
+            return None
+
+    @property
+    def provider(self) -> Optional[Dict]:
+        """Return the validated provider configuration, if available.
+
+        Invalid or oversized values are rejected at receipt.  The previous
+        valid configuration is retained so that a failed publication does
+        not disable an already approved configuration.
+        """
+        if getattr(self.charm, "_vendor_data_goneaway", False):
+            self._set_cached_provider_payload("")
+            return None
+        try:
+            raw = self.interface.raw_provider
+        except ops.model.ModelError as exc:
+            # A dying relation denies data access; treat it as withdrawn.
+            logger.debug("Unable to read vendor-data relation data: %s", exc)
+            raw = None
+        if not raw:
+            self._set_cached_provider_payload("")
+            return None
+        try:
+            provider = self.interface.provider
+        except vendor_data.VendorDataError as exc:
+            logger.warning(
+                "Ignoring invalid vendor-data value, keeping the last "
+                "valid configuration: %s",
+                exc,
+            )
+            self.status.set(
+                ops.model.BlockedStatus(
+                    f"Ignoring invalid vendor-data value: {exc}"
+                )
+            )
+            return self._cached_provider()
+        if provider is not None:
+            self._set_cached_provider_payload(
+                vendor_data.serialize_vendor_data(provider)
+            )
+            self.status.set(ops.model.ActiveStatus(""))
+        return provider
+
+    @property
+    def credential(self) -> Optional[vendor_data.VendorDataCredential]:
+        """Return the provider credential, if readable."""
+        provider = self.provider
+        dynamic = provider.get("dynamic") if provider else None
+        secret_id = dynamic.get("credential_secret_id") if dynamic else None
+        if not secret_id:
+            return None
+        try:
+            secret = self.model.get_secret(id=secret_id)
+            return vendor_data_relation.read_credential(secret)
+        except (vendor_data.VendorDataError, ops.model.ModelError) as exc:
+            logger.warning("Unable to read vendor-data credential: %s", exc)
+            return None
+
+    @property
+    def static_data(self) -> Optional[Dict]:
+        """Return the decoded static vendor data, if available."""
+        provider = self.provider
+        static = provider.get("static") if provider else None
+        if not static:
+            return None
+        try:
+            return vendor_data.deserialize_static(static["data"])
+        except vendor_data.VendorDataError as exc:
+            logger.warning("Unable to decode static vendor data: %s", exc)
+            return None
 
 
 class NovaMetadataIngressRequirer(IngressPerAppRequirer):
@@ -488,6 +760,11 @@ class NovaOperatorCharm(sunbeam_charm.OSBaseOperatorAPICharm):
         self.traefik_route_public = None
         self.traefik_route_internal = None
         self.metadata_ingress = None
+        self._vendor_data_goneaway = False
+        self.framework.observe(
+            self.on.update_status,
+            self._on_update_status,
+        )
         self.framework.observe(
             self.on.peers_relation_created, self._on_peer_relation_created
         )
@@ -532,6 +809,10 @@ class NovaOperatorCharm(sunbeam_charm.OSBaseOperatorAPICharm):
         the alive check recovers, firing this event so the charm can complete
         its bootstrap.
         """
+        self.configure_charm(event)
+
+    def _on_update_status(self, event: ops.framework.EventBase) -> None:
+        """Reconcile periodically, retrying transient secret failures."""
         self.configure_charm(event)
 
     def _on_peer_relation_created(
@@ -718,6 +999,14 @@ class NovaOperatorCharm(sunbeam_charm.OSBaseOperatorAPICharm):
             )
             handlers.append(self.config_svc)
 
+        if self.can_add_handler(VENDOR_DATA_RELATION, handlers):
+            self.vendor_data = VendorDataRequiresHandler(
+                self,
+                VENDOR_DATA_RELATION,
+                self.configure_charm,
+            )
+            handlers.append(self.vendor_data)
+
         if self.can_add_handler("ingress-metadata", handlers):
             self.metadata_ingress = NovaMetadataIngressHandler(
                 self,
@@ -765,6 +1054,7 @@ class NovaOperatorCharm(sunbeam_charm.OSBaseOperatorAPICharm):
                     "wsgi_nova_metadata",
                 ),
                 NovaConfigContext(self, "nova"),
+                VendorDataConfigContext(self, "vendordata"),
             ]
         )
         return _cadapters
@@ -793,6 +1083,12 @@ class NovaOperatorCharm(sunbeam_charm.OSBaseOperatorAPICharm):
             ),
             sunbeam_core.ContainerConfigFile(
                 "/usr/local/share/ca-certificates/ca-bundle.pem",
+                "root",
+                "nova",
+                0o640,
+            ),
+            sunbeam_core.ContainerConfigFile(
+                VENDOR_DATA_STATIC_PATH,
                 "root",
                 "nova",
                 0o640,
@@ -1075,6 +1371,171 @@ class NovaOperatorCharm(sunbeam_charm.OSBaseOperatorAPICharm):
 
         super().configure_charm(event)
 
+    def configure_app_leader(self, event: ops.framework.EventBase) -> None:
+        """Run application-wide setup and share vendor data."""
+        super().configure_app_leader(event)
+        self._reconcile_vendor_data()
+
+    def _nova_service_relations(self) -> List[ops.model.Relation]:
+        """Return the nova-service relations, if any."""
+        return list(self.model.relations.get(NOVA_SERVICE_RELATION) or [])
+
+    def _get_vendor_data_secret(self) -> Optional[ops.model.Secret]:
+        """Return the Nova-owned vendor-data secret, if available."""
+        secret_id = self.leader_get(VENDOR_DATA_SECRET_ID_KEY)
+        if not secret_id:
+            return None
+        try:
+            return self.model.get_secret(id=secret_id)
+        except ops.model.ModelError:
+            logger.warning(
+                "Vendor-data credential secret %s is unavailable",
+                secret_id,
+            )
+            return None
+
+    def _grant_vendor_data_secret(
+        self, secret: ops.model.Secret, relations: List[ops.model.Relation]
+    ) -> None:
+        """Grant the vendor-data secret on each nova-service relation."""
+        for relation in relations:
+            try:
+                secret.grant(relation)
+            except ops.model.ModelError:
+                logger.warning(
+                    "Unable to grant vendor-data secret on relation %s",
+                    relation.id,
+                )
+
+    def _vendor_data_secret(
+        self, credential: vendor_data.VendorDataCredential
+    ) -> Optional[str]:
+        """Create or update the Nova-owned vendor-data credential secret."""
+        content = credential.as_dict()
+        secret = self._get_vendor_data_secret()
+        if secret is None:
+            secret = self.model.app.add_secret(
+                content, label=VENDOR_DATA_SECRET_LABEL
+            )
+            self.leader_set({VENDOR_DATA_SECRET_ID_KEY: secret.id})
+        else:
+            try:
+                current = secret.get_content(refresh=True)
+            except ops.model.ModelError:
+                current = None
+            if current != content:
+                secret.set_content(content)
+        self._grant_vendor_data_secret(secret, self._nova_service_relations())
+        return secret.id
+
+    def _compute_vendor_data(
+        self, credential_secret_id: Optional[str]
+    ) -> Dict:
+        """Build the vendor-data configuration shared with compute."""
+        handler = getattr(self, "vendor_data", None)
+        provider = handler.provider if handler else None
+        if not provider:
+            return {
+                "version": 1,
+                "revision": VENDOR_DATA_DISABLED_REVISION,
+                "dynamic": None,
+                "static": None,
+            }
+        config = copy.deepcopy(provider)
+        if config.get("dynamic"):
+            if credential_secret_id is None:
+                config["dynamic"] = None
+            else:
+                config["dynamic"][
+                    "credential_secret_id"
+                ] = credential_secret_id
+        return config
+
+    def _publish_vendor_data(self, payload: str) -> None:
+        """Publish a vendor-data payload on all nova-service relations."""
+        provider = getattr(self, "config_svc", None)
+        if provider is not None:
+            provider.interface.set_vendor_data(payload)
+
+    def _get_published_vendor_data(self) -> str:
+        """Return the last payload published on nova-service, if any."""
+        try:
+            return self.leader_get(VENDOR_DATA_PUBLISHED_KEY) or ""
+        except Exception:
+            logger.debug(
+                "Unable to read published vendor-data state", exc_info=True
+            )
+            return ""
+
+    def _set_published_vendor_data(self, payload: str) -> None:
+        """Record the payload published on nova-service."""
+        try:
+            self.leader_set({VENDOR_DATA_PUBLISHED_KEY: payload})
+        except Exception:
+            logger.warning(
+                "Unable to record published vendor-data state", exc_info=True
+            )
+
+    def _resolve_vendor_data_payload(
+        self, handler, provider_config: Optional[Dict]
+    ) -> tuple:
+        """Build the payload to publish on nova-service.
+
+        Returns ``(payload, config)``.  ``payload`` is None when nothing
+        should be published; ``config`` is None when the payload is the
+        cached previous publication.
+        """
+        credential = handler.credential
+        secret_id = None
+        if credential is not None:
+            try:
+                secret_id = self._vendor_data_secret(credential)
+            except ops.model.ModelError as exc:
+                logger.warning(
+                    "Unable to share vendor-data credential: %s", exc
+                )
+        if (
+            provider_config is not None
+            and provider_config.get("dynamic")
+            and secret_id is None
+        ):
+            # Dynamic lookup is configured but its credential is temporarily
+            # unreadable.  Do not downgrade compute to a credential-less
+            # revision; republish the last configuration until the
+            # credential resolves (spec: retry when a replacement secret is
+            # temporarily unreadable).  With no prior publication (fresh
+            # deployment), the downgraded config below applies, matching
+            # "startup without a current credential disables dynamic
+            # lookup".
+            cached = self._get_published_vendor_data()
+            if cached:
+                return cached, None
+        config = self._compute_vendor_data(secret_id)
+        try:
+            return vendor_data.serialize_vendor_data(config), config
+        except vendor_data.VendorDataError as exc:
+            logger.warning(
+                "Unable to serialise vendor-data for compute: %s", exc
+            )
+            return None, None
+
+    def _reconcile_vendor_data(self) -> None:
+        """Share the current vendor-data configuration with compute."""
+        if not self.unit.is_leader():
+            return
+        handler = getattr(self, "vendor_data", None)
+        if handler is None:
+            return
+        payload, config = self._resolve_vendor_data_payload(
+            handler, handler.provider
+        )
+        if payload is None:
+            return
+        self._publish_vendor_data(payload)
+        self._set_published_vendor_data(payload)
+        if config is not None and handler.provider is not None:
+            self._state.vendor_data_applied_revision = config["revision"]
+
     def set_config_from_event(self, event: ops.framework.EventBase) -> None:
         """Set config in relation data."""
         self.config_svc.interface.set_config(
@@ -1088,6 +1549,7 @@ class NovaOperatorCharm(sunbeam_charm.OSBaseOperatorAPICharm):
             ),
         )
         self.grant_shared_metadatasecret(event.relation)
+        self._reconcile_vendor_data()
 
     def set_config_on_update(self) -> None:
         """Set config on relation on update of local data."""
@@ -1103,6 +1565,7 @@ class NovaOperatorCharm(sunbeam_charm.OSBaseOperatorAPICharm):
         if secret_id:
             for relation in self.model.relations["nova-service"]:
                 self.grant_shared_metadatasecret(relation)
+        self._reconcile_vendor_data()
 
 
 if __name__ == "__main__":  # pragma: nocover
