@@ -1,0 +1,5 @@
+external-libraries:
+  - charms.certificate_transfer_interface.v0.certificate_transfer
+  - charms.openstack_vendor_data.v0.vendor_data
+internal-libraries: []
+templates: []

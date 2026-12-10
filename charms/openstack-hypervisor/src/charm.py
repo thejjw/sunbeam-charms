@@ -22,6 +22,7 @@ This charm provide hypervisor services as part of an OpenStack deployment
 
 import base64
 import functools
+import hashlib
 import io
 import json
 import logging
@@ -34,6 +35,9 @@ from datetime import (
     datetime,
     timezone,
 )
+from pathlib import (
+    Path,
+)
 from typing import (
     FrozenSet,
     List,
@@ -41,6 +45,7 @@ from typing import (
     Set,
 )
 
+import charms.openstack_vendor_data.v0.vendor_data as vendor_data
 import charms.operator_libs_linux.v2.snap as snap
 import encrypted_storage
 import epa_client
@@ -110,6 +115,17 @@ EPA_ALLOCATION_OVS_DPDK_DATAPATH = "ovs-dpdk-datapath"
 # Snap Key if microovn switch restart is needed after DPDK config change.
 MICROOVN_RESTART_TRIGGER_SNAP_KEY = "network.external-switch-restart"
 
+VENDOR_DATA_SNAP_COMMON = Path("/var/snap/openstack-hypervisor/common")
+VENDOR_DATA_SNAP_CURRENT = Path("/snap/openstack-hypervisor/current")
+VENDOR_DATA_SNAP_TEMPLATE = (
+    VENDOR_DATA_SNAP_CURRENT / "templates/nova_vendor_data.conf.j2"
+)
+VENDOR_DATA_STAGE_DIR = VENDOR_DATA_SNAP_COMMON / "etc/nova/vendor-data"
+VENDOR_DATA_INPUT = VENDOR_DATA_STAGE_DIR / "input.json"
+VENDOR_DATA_CREDENTIAL = VENDOR_DATA_STAGE_DIR / "credential.json"
+VENDOR_DATA_APPLIED = VENDOR_DATA_STAGE_DIR / "applied-revision"
+VENDOR_DATA_APPLIED_DIGEST = VENDOR_DATA_STAGE_DIR / "applied-digest"
+
 
 class SnapInstallationError(Exception):
     """Custom exception for snap installation failure errors."""
@@ -117,6 +133,13 @@ class SnapInstallationError(Exception):
 
 class HypervisorError(Exception):
     """Custom exception for Hypervisor errors."""
+
+
+def _has_vendor_data(config: dict) -> bool:
+    """Whether the config enables dynamic or static vendor data."""
+    return (
+        config.get("dynamic") is not None or config.get("static") is not None
+    )
 
 
 @sunbeam_tracing.trace_sunbeam_charm(extra_types=(snap.SnapCache, snap.Snap))
@@ -232,6 +255,12 @@ class HypervisorOperatorCharm(sunbeam_charm.OSBaseOperatorCharm):
             "nova-compute", priority=10
         )
         self.status_pool.add(self._nova_compute_status)
+
+        self.vendor_data_status = compound_status.Status(
+            "vendor-data", priority=50
+        )
+        self.status_pool.add(self.vendor_data_status)
+        self._vendor_data_disabled = False
         self.framework.observe(self.on.update_status, self._on_update_status)
 
         self.framework.observe(self.on.upgrade_charm, self._on_upgrade_charm)
@@ -329,6 +358,7 @@ class HypervisorOperatorCharm(sunbeam_charm.OSBaseOperatorCharm):
                     "nova-compute not running, see juju debug-log"
                 )
             )
+        self.configure_charm(event)
 
     def get_domain_name_sans(self) -> list[str]:
         """Get Domain names for service."""
@@ -891,8 +921,8 @@ class HypervisorOperatorCharm(sunbeam_charm.OSBaseOperatorCharm):
             self._state.metadata_secret = secret
             return secret
 
-    def set_snap_data(self, snap_data: dict):
-        """Set snap data on local snap."""
+    def set_snap_data(self, snap_data: dict) -> dict:
+        """Set snap data on local snap and return the settings applied."""
         cache = self.get_snap_cache()
         hypervisor = cache["openstack-hypervisor"]
         new_settings = {}
@@ -915,6 +945,7 @@ class HypervisorOperatorCharm(sunbeam_charm.OSBaseOperatorCharm):
             hypervisor.set(new_settings, typed=True)
         else:
             logger.debug("Snap settings do not need updating")
+        return new_settings
 
     def _clear_system_ovs_datapaths(self):
         logger.info("Clearing system OVS datapaths.")
@@ -1343,7 +1374,33 @@ class HypervisorOperatorCharm(sunbeam_charm.OSBaseOperatorCharm):
         if self._epa_client.is_available():
             snap_data.update(self._handle_ovs_dpdk())
 
-        self.set_snap_data(snap_data)
+        vendor_data_revision = None
+        if self._snap_supports_vendor_data():
+            vendor_data_revision = self._stage_vendor_data(contexts)
+            if vendor_data_revision is not None:
+                snap_data["vendor-data.revision"] = vendor_data_revision
+        else:
+            logger.warning(
+                "Installed snap does not support vendor data; leaving the "
+                "feature disabled"
+            )
+            # Do not leave stale inputs for a future compatible refresh to
+            # pick up before the charm re-stages the authorised revision.
+            self._clear_vendor_data_stage()
+            snap_data["vendor-data.revision"] = ""
+            self.vendor_data_status.set(ops.model.UnknownStatus())
+
+        applied_settings = self.set_snap_data(snap_data)
+        if (
+            vendor_data_revision
+            and "vendor-data.revision" not in applied_settings
+            and not self._is_revision_applied(vendor_data_revision)
+        ):
+            # The setting did not change, so the snap configure hook was not
+            # triggered.  Reapply when the staged content changed (for example
+            # a credential that became readable) or after a data restore.
+            self._force_vendor_data_apply(vendor_data_revision)
+        self._update_vendor_data_status(vendor_data_revision)
         self.ensure_services_running()
         self._state.unit_bootstrapped = True
 
@@ -1486,6 +1543,241 @@ class HypervisorOperatorCharm(sunbeam_charm.OSBaseOperatorCharm):
             }
 
         return {"ca.bundle": None}
+
+    def _snap_supports_vendor_data(self) -> bool:
+        """Whether the installed snap can load the vendor-data fragment."""
+        if not VENDOR_DATA_SNAP_CURRENT.exists():
+            # Not observable yet (for example before the snap is installed
+            # or in unit tests); let the snap decide.
+            return True
+        return VENDOR_DATA_SNAP_TEMPLATE.exists()
+
+    def _receive_ca_bundle(
+        self, contexts: sunbeam_core.OPSCharmContexts
+    ) -> str:
+        """Return the CA bundle provided by the receive-ca-cert relation."""
+        try:
+            return contexts.receive_ca_cert.ca_bundle or ""
+        except AttributeError:
+            return ""
+
+    def _applied_revision(self) -> str:
+        """Return the vendor-data revision last applied by the snap."""
+        try:
+            return VENDOR_DATA_APPLIED.read_text(encoding="utf-8").strip()
+        except OSError:
+            return ""
+
+    def _applied_digest(self) -> str:
+        """Return the digest of the inputs last applied by the snap."""
+        try:
+            return VENDOR_DATA_APPLIED_DIGEST.read_text(
+                encoding="utf-8"
+            ).strip()
+        except OSError:
+            return ""
+
+    def _staged_digest(self) -> str:
+        """Return a digest of the staged input and credential files."""
+        hasher = hashlib.sha256()
+        for path in (VENDOR_DATA_INPUT, VENDOR_DATA_CREDENTIAL):
+            try:
+                data = path.read_bytes()
+            except OSError:
+                data = b""
+            hasher.update(path.name.encode() + b"\0")
+            hasher.update(str(len(data)).encode() + b"\0")
+            hasher.update(data)
+        return hasher.hexdigest()
+
+    def _is_revision_applied(self, revision: str) -> bool:
+        """Whether the current revision and staged inputs have been applied."""
+        if not revision or self._applied_revision() != revision:
+            return False
+        return self._applied_digest() == self._staged_digest()
+
+    def _write_stage_file(self, path: Path, contents: str) -> None:
+        """Atomically write a root-only staged file."""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.parent.chmod(0o700)
+        tmp = path.with_name(path.name + ".tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(contents)
+        os.replace(tmp, path)
+        os.chmod(path, 0o600)
+
+    def _clear_vendor_data_stage(self) -> None:
+        """Remove any staged vendor-data inputs."""
+        for path in (
+            VENDOR_DATA_INPUT,
+            VENDOR_DATA_CREDENTIAL,
+            VENDOR_DATA_APPLIED,
+            VENDOR_DATA_APPLIED_DIGEST,
+        ):
+            path.unlink(missing_ok=True)
+
+    def _stage_vendor_data(
+        self, contexts: sunbeam_core.OPSCharmContexts
+    ) -> Optional[str]:
+        """Stage the vendor-data configuration and return its revision.
+
+        Returns ``None`` when the current configuration must be preserved
+        (for example while waiting for the CA certificate or credential).
+        An empty string requests that vendor data be disabled.
+        """
+        if self._vendor_data_disabled:
+            return self._stage_disabled()
+
+        config, action = self._read_stage_config(contexts)
+        if action == "disable":
+            return self._stage_disabled()
+        if action == "keep":
+            return None
+
+        revision = config["revision"]
+        dynamic = config.get("dynamic")
+        if not _has_vendor_data(config):
+            return self._stage_disabled(applied=True)
+
+        credential = None
+        if dynamic is not None:
+            credential = self._dynamic_credential(dynamic, contexts)
+            if credential is None:
+                return None
+
+        if not self._write_vendor_data_stage(config, credential):
+            return None
+
+        self._vendor_data_stage_status(revision)
+        return revision
+
+    def _read_stage_config(
+        self, contexts: sunbeam_core.OPSCharmContexts
+    ) -> tuple:
+        """Read and validate the published vendor-data configuration.
+
+        Returns ``(config, action)`` where action is ``"stage"``,
+        ``"disable"`` (no payload published), or ``"keep"`` (invalid
+        payload; preserve the previous configuration).
+        """
+        try:
+            raw = contexts.nova_service.vendor_data
+        except AttributeError:
+            raw = None
+        if not raw:
+            return None, "disable"
+        try:
+            config = vendor_data.deserialize_vendor_data(raw)
+        except vendor_data.VendorDataError as exc:
+            logger.warning("Ignoring invalid vendor data: %s", exc)
+            self.vendor_data_status.set(
+                ops.model.BlockedStatus("Invalid vendor-data from provider")
+            )
+            return None, "keep"
+        return config, "stage"
+
+    def _stage_disabled(self, applied: bool = False) -> str:
+        """Clear the stage and report vendor data as disabled."""
+        self._clear_vendor_data_stage()
+        if applied:
+            self.vendor_data_status.set(
+                ops.model.ActiveStatus("Vendor data disabled")
+            )
+        else:
+            self.vendor_data_status.set(ops.model.UnknownStatus())
+        return ""
+
+    def _write_vendor_data_stage(
+        self,
+        config: dict,
+        credential: Optional[vendor_data.VendorDataCredential],
+    ) -> bool:
+        """Write the staged input and credential files atomically."""
+        try:
+            self._write_stage_file(
+                VENDOR_DATA_INPUT,
+                vendor_data.serialize_vendor_data(config),
+            )
+            if credential is not None:
+                self._write_stage_file(
+                    VENDOR_DATA_CREDENTIAL,
+                    json.dumps(credential.as_dict()),
+                )
+            else:
+                VENDOR_DATA_CREDENTIAL.unlink(missing_ok=True)
+        except (OSError, vendor_data.VendorDataError) as exc:
+            logger.error("Unable to stage vendor data: %s", exc)
+            self.vendor_data_status.set(
+                ops.model.BlockedStatus("Unable to stage vendor data")
+            )
+            return False
+        return True
+
+    def _vendor_data_stage_status(self, revision: str) -> None:
+        """Update the vendor-data status after staging a revision."""
+        if self._is_revision_applied(revision):
+            self.vendor_data_status.set(
+                ops.model.ActiveStatus("Vendor data applied")
+            )
+        else:
+            self.vendor_data_status.set(
+                ops.model.WaitingStatus("Waiting for vendor data to apply")
+            )
+
+    def _dynamic_credential(
+        self, dynamic: dict, contexts: sunbeam_core.OPSCharmContexts
+    ) -> Optional[vendor_data.VendorDataCredential]:
+        """Resolve the dynamic credential, or None while waiting.
+
+        Sets a waiting status when the expected CA is not yet in the
+        receive-ca-cert bundle or the credential secret is not yet
+        readable.
+        """
+        expected = dynamic.get("ca_fingerprints") or []
+        if expected and not vendor_data.bundle_has_fingerprints(
+            self._receive_ca_bundle(contexts), expected
+        ):
+            self.vendor_data_status.set(
+                ops.model.WaitingStatus(
+                    "Waiting for vendor-data CA certificate"
+                )
+            )
+            return None
+        secret_id = dynamic.get("credential_secret_id")
+        try:
+            secret = self.model.get_secret(id=secret_id)
+            return vendor_data.read_credential(secret)
+        except (
+            ops.model.ModelError,
+            vendor_data.VendorDataError,
+        ) as exc:
+            logger.warning("Unable to read vendor-data credential: %s", exc)
+            self.vendor_data_status.set(
+                ops.model.WaitingStatus("Waiting for vendor-data credential")
+            )
+            return None
+
+    def _force_vendor_data_apply(self, revision: str) -> None:
+        """Retrigger the snap configure hook for a pending revision."""
+        if self._is_revision_applied(revision):
+            return
+        logger.info("Retrying vendor-data revision %s", revision)
+        self.set_snap_data({"vendor-data.revision": ""})
+        self.set_snap_data({"vendor-data.revision": revision})
+
+    def _update_vendor_data_status(self, revision: Optional[str]) -> None:
+        """Refresh the vendor-data status after applying snap settings."""
+        if not revision:
+            return
+        if self._is_revision_applied(revision):
+            self.vendor_data_status.set(
+                ops.model.ActiveStatus("Vendor data applied")
+            )
+        else:
+            self.vendor_data_status.set(
+                ops.model.WaitingStatus("Waiting for vendor data to apply")
+            )
 
     def _get_dpdk_settings_override(self) -> dict:
         # Allow overriding DPDK settings through /etc/sunbeam/dpdk.yaml.
@@ -1783,9 +2075,13 @@ class HypervisorOperatorCharm(sunbeam_charm.OSBaseOperatorCharm):
         self, event: ops.framework.EventBase
     ) -> None:
         """Handle nova controller events."""
-        if isinstance(event, NovaConfigChangedEvent) or isinstance(
-            event, NovaServiceGoneAwayEvent
-        ):
+        if isinstance(event, NovaConfigChangedEvent):
+            self._vendor_data_disabled = False
+            self.configure_charm(event)
+        elif isinstance(event, NovaServiceGoneAwayEvent):
+            # Relation data may still be readable while the broken event is
+            # processed, so force the cleanup instead of trusting the databag.
+            self._vendor_data_disabled = True
             self.configure_charm(event)
 
     def stop_services(self, relation: Optional[Set[str]]) -> None:

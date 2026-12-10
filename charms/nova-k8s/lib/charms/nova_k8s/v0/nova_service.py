@@ -80,7 +80,9 @@ LIBAPI = 0
 
 # Increment this PATCH version before using `charmcraft publish-lib` or reset
 # to 0 if you are raising the major API version
-LIBPATCH = 4
+LIBPATCH = 5
+
+VENDOR_DATA_KEY = "vendor-data"
 
 
 class NovaConfigRequestEvent(RelationEvent):
@@ -154,6 +156,25 @@ class NovaServiceProvides(Object):
                 f"{relation.name}/{relation.id}"
             )
             relation.data[self.charm.app].update(relation_data_updates)
+
+    def set_vendor_data(
+        self, payload: str, relation: Relation | None = None
+    ) -> None:
+        """Set the vendor-data payload on the nova service relation."""
+        if not self.charm.unit.is_leader():
+            logging.debug("Not a leader unit, skipping vendor-data")
+            return
+
+        if relation is None:
+            relations = self.framework.model.relations[self.relation_name]
+        else:
+            relations = [relation]
+
+        for relation in relations:
+            app_data = relation.data[self.charm.app]
+            if app_data.get(VENDOR_DATA_KEY) == payload:
+                continue
+            app_data[VENDOR_DATA_KEY] = payload
 
 
 class NovaConfigChangedEvent(RelationEvent):
@@ -239,9 +260,7 @@ class NovaServiceRequires(Object):
     @property
     def metadata_proxy_shared_secret(self) -> str | None:
         """Return the Nova metadata proxy shared secret."""
-        secret_id = self.get_remote_app_data(
-            "metadata-proxy-shared-secret-id"
-        )
+        secret_id = self.get_remote_app_data("metadata-proxy-shared-secret-id")
         if secret_id:
             try:
                 secret = self.framework.model.get_secret(id=secret_id)
@@ -255,3 +274,8 @@ class NovaServiceRequires(Object):
                 return None
 
         return None
+
+    @property
+    def vendor_data(self) -> str | None:
+        """Return the vendor-data configuration from the provider."""
+        return self.get_remote_app_data(VENDOR_DATA_KEY)

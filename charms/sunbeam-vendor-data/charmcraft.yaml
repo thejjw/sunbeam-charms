@@ -1,0 +1,78 @@
+type: charm
+name: sunbeam-vendor-data
+summary: Sunbeam vendor data charm
+description: |
+  Publishes the operator's dynamic and static Nova vendor-data configuration to
+  nova-k8s through the openstack_vendor_data relation.
+assumes:
+  - k8s-api
+  - juju >= 3.1
+
+base: ubuntu@26.04
+platforms:
+  amd64:
+  arm64:
+  s390x:
+
+provides:
+  vendor-data:
+    interface: openstack_vendor_data
+    limit: 1
+  send-ca-cert:
+    interface: certificate_transfer
+
+config:
+  options:
+    dynamic-targets:
+      type: string
+      default: ""
+      description: |
+        JSON object mapping target names to HTTPS URLs, for example
+        {"cloud-init": "https://provider.example.net/vendordata"}.
+    dynamic-connect-timeout:
+      type: int
+      default: 5
+      description: Dynamic provider connect timeout in seconds (minimum 3).
+    dynamic-read-timeout:
+      type: int
+      default: 5
+      description: Dynamic provider read timeout in seconds (minimum 1).
+    dynamic-failure-fatal:
+      type: boolean
+      default: false
+      description: Fail metadata/config-drive requests when a dynamic lookup fails.
+    dynamic-ca:
+      type: string
+      default: ""
+      description: |
+        PEM CA bundle used to sign the dynamic provider endpoint.  The
+        SHA-256 fingerprints are forwarded to Nova and compute.  The bundle
+        is also published on the send-ca-cert relation; relate it to the
+        trust distributor (or directly to nova and the hypervisor's
+        receive-ca-cert endpoints) so every consumer trusts the provider.
+        Clearing this option withdraws the CA from the relation and Nova
+        falls back to its default trust.
+    static-json:
+      type: string
+      default: ""
+      description: JSON object served as static vendor data.
+    credential-secret-id:
+      type: string
+      default: ""
+      description: |
+        Juju secret ID containing application-credential-id and
+        application-credential-secret for the dedicated Keystone caller.
+
+parts:
+  charm:
+    plugin: uv
+    source: .
+    build-snaps:
+      - astral-uv
+    build-packages:
+      - git
+      - gcc
+      - python3-dev
+      - libffi-dev
+      - libssl-dev
+      - pkg-config
