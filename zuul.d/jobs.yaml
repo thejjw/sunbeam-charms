@@ -46,6 +46,8 @@
       - charms/neutron-generic-switch-config-k8s/
       - charms/openstack-images-sync-k8s/
       - charms/tempest-k8s/
+      - charms/sunbeam-vendor-data/
+      - charms/vendor-data-fixture/
       - rebuild
     vars:
       charm_builds:
@@ -65,6 +67,10 @@
           path: openstack-images-sync-k8s
         - name: tempest-k8s
           path: tempest-k8s
+        - name: sunbeam-vendor-data
+          path: sunbeam-vendor-data
+        - name: vendor-data-fixture
+          path: vendor-data-fixture
 - job:
     name: charm-build-bin-core-ovn
     parent: charm-build-bin

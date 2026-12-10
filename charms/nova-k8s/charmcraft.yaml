@@ -140,6 +140,10 @@ requires:
   cloud-compute:
     interface: nova-compute
     optional: true
+  vendor-data:
+    interface: openstack_vendor_data
+    optional: true
+    limit: 1
   receive-ca-cert:
     interface: certificate_transfer
     optional: true

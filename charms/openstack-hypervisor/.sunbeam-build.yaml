@@ -8,6 +8,7 @@ external-libraries:
   - charms.tempo_coordinator_k8s.v0.tracing
   - charms.tempo_coordinator_k8s.v0.charm_tracing
   - charms.consul_client.v0.consul_notify
+  - charms.openstack_vendor_data.v0.vendor_data
 internal-libraries:
   - charms.keystone_k8s.v0.identity_credentials
   - charms.ovn_central_k8s.v0.ovsdb

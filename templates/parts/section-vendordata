@@ -1,0 +1,25 @@
+{% if vendordata.enabled %}
+[api]
+vendordata_providers = {{ vendordata.providers }}
+{% if vendordata.dynamic_enabled -%}
+vendordata_dynamic_targets = {{ vendordata.dynamic_targets }}
+vendordata_dynamic_connect_timeout = {{ vendordata.connect_timeout }}
+vendordata_dynamic_read_timeout = {{ vendordata.read_timeout }}
+vendordata_dynamic_failure_fatal = {{ 'true' if vendordata.failure_fatal else 'false' }}
+{% if vendordata.ssl_certfile -%}
+vendordata_dynamic_ssl_certfile = {{ vendordata.ssl_certfile }}
+{% endif -%}
+{% endif -%}
+{% if vendordata.enabled -%}
+vendordata_jsonfile_path = /etc/nova/vendor_data.json
+{% endif %}
+
+{% if vendordata.dynamic_enabled -%}
+[vendordata_dynamic_auth]
+auth_type = v3applicationcredential
+auth_url = {{ vendordata.auth_url }}
+application_credential_id = {{ vendordata.application_credential_id }}
+application_credential_secret = {{ vendordata.application_credential_secret }}
+region_name = {{ options.region }}
+{% endif -%}
+{% endif -%}
