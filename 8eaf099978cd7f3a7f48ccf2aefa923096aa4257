@@ -18,6 +18,74 @@
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "9098cadc_b5afa1c0",
+        "filename": "charms/storage/cinder-volume-ceph/charmcraft.yaml",
+        "patchSetId": 11
+      },
+      "lineNbr": 51,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**Medium**: `create-pool` description says no broker requests are sent and the backend is configured as soon as key+mons are published, but the code (src/charm.py:166-179) sends an empty-ops broker_req and readiness waits for a matching broker-rsp. Fix the description, or make readiness depend only on key/auth/mon_hosts when create-pool\u003dfalse.",
+      "revId": "8eaf099978cd7f3a7f48ccf2aefa923096aa4257",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "0b6b2fae_e3e88355",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 11
+      },
+      "lineNbr": 159,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**Nit**: typo \"consume and existing pool\" -\u003e \"an\"; :63 says `ceph_check` (command is `ceph-check`); :80 and :514 have unbalanced backticks.",
+      "revId": "8eaf099978cd7f3a7f48ccf2aefa923096aa4257",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "f4949e80_2ff1a939",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 11
+      },
+      "lineNbr": 174,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**Low**: writes `self.interface._stored.broker_req` directly, bypassing `send_request_if_needed` and coupling to interface_ceph_client internals. Add a public helper or document why.",
+      "revId": "8eaf099978cd7f3a7f48ccf2aefa923096aa4257",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "475f880c_4dc915e6",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 11
+      },
+      "lineNbr": 256,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**High**: on `ceph` relation-broken the leader clears `ceph-fsid`, while backend name, volumes and libvirt secret UUID survive. Re-relating to a different cluster then silently pins the new fsid under the same backend - the exact case pinning should prevent. Fix: keep the pin across relation loss, provide an explicit reset (action/config), and compare the provider fsid against the pin before `set_snap_data` (:457).",
+      "revId": "8eaf099978cd7f3a7f48ccf2aefa923096aa4257",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "30a6c868_dc4f0171",
@@ -49,6 +117,40 @@
       "side": 1,
       "message": "Agreed: the pin now survives relation. `ceph-relation-broken` only reconfigures. The backend name, its secret and its pin stay together, and moving a backend to another cluster means deploying a new application.\n\nReplacement settings are checked before they are applied, as far as the provider allows:\n- If the provider publishes its fsid, a mismatch with the pin blocks before anything is written to the snap\n- If it doesn\u0027t change, the cluster can only be identified by connecting. The probe runs after the write; on a mismatch, the backend\u0027s previous settings are written back as a whole before blocking, and the backend isn\u0027t reported ready\n\nTests: `test_relation_keeps_pin`, `test_provider_cluster_change_blocks_before_writing`, and `test_cluster_change_restores_previous_settings`",
       "parentUuid": "30a6c868_dc4f0171",
+      "revId": "8eaf099978cd7f3a7f48ccf2aefa923096aa4257",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "491a722f_1e6da5a4",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 11
+      },
+      "lineNbr": 262,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**Medium**: `_on_remove` catches only `snap.SnapError` and `WaitingExceptionError`, but `SnapCache[...]` raises `SnapNotFoundError` (not a SnapError subclass) and `get_snap()` can raise `BlockedExceptionError`; remove hook can error and leave the unit stuck dying. Fix: catch `snap.Error` and `BaseStatusExceptionError`, log; add a unit test.",
+      "revId": "8eaf099978cd7f3a7f48ccf2aefa923096aa4257",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "4472d82c_4e4933df",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 11
+      },
+      "lineNbr": 281,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**Nit**: `snap_name` property writes stored state on every read; persist it in volume_ready/configure_snap instead.",
       "revId": "8eaf099978cd7f3a7f48ccf2aefa923096aa4257",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
@@ -88,6 +190,23 @@
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "5e8c54e1_324f10e6",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 11
+      },
+      "lineNbr": 462,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**High**: `set_snap_data({\"fsid\": ...}, namespace\u003dself.backend_key)` PUTs `{\"ceph.\u003capp\u003e\": {\"fsid\": X}}`, which replaces the whole subtree and drops mon-hosts/rbd-pool/rbd-user/rbd-key (reproduced by Guillaume with snapd 2.78). The test helper `_backend_settings` (tests/unit/test_cinder_volume_ceph_scenario.py:142) merges all writes and hides it. Fix: write the leaf key (`{f\"{self.backend_key}.fsid\": ...}`) or resend the full backend_context; assert on the last write in tests.",
+      "revId": "8eaf099978cd7f3a7f48ccf2aefa923096aa4257",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "4b39bce3_83419c77",
@@ -119,6 +238,57 @@
       "side": 1,
       "message": "Fixed in patchset 12. The backend\u0027s secret is now created before the first write: on the leader in `configure_snap`, while non-leaders wait for it. So the snap is never given `rbd-secret-uuid \u003d unknown`.\n\nWith `create-pool\u003dfalse`, `set_ready()` now needs a verified cluster: a snap without `ceph-check`, or an OK result without an fsid, blocks with a message saying to refresh cinder-volume snap. `create-pool\u003dtrue` still accepts older snaps, as before, since there the provider already created the pool.\n\nTests: `TestReadiness` and `test_ceph_acces now checks for a real uuid.",
       "parentUuid": "4b39bce3_83419c77",
+      "revId": "8eaf099978cd7f3a7f48ccf2aefa923096aa4257",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "7f4cee0d_9bfbdbc8",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 11
+      },
+      "lineNbr": 470,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**High**: `set_ready()` runs even when `secret_uuid` is the `\"unknown\"` fallback (:112), when the snap has no `ceph-check` (:515-517 returns None), or when ceph-check returns OK without fsid; for `create-pool\u003dfalse` nothing confirms the pool exists. Fix: raise `WaitingExceptionError` while `get_secret_uuid()` is None; for create-pool\u003dfalse require a usable ceph-check+fsid or block with a clear \"snap too old\" status.",
+      "revId": "8eaf099978cd7f3a7f48ccf2aefa923096aa4257",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "7620d8a3_8eef9301",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 11
+      },
+      "lineNbr": 524,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**Low**: update-status now runs full configure_charm including `snap run ceph-check` with up to 60s timeout (:250); only `TimeoutExpired` is caught, `OSError`/`FileNotFoundError` become hook errors. Catch OSError and map to ERROR; consider a shorter timeout or re-checking only when blocked.",
+      "revId": "8eaf099978cd7f3a7f48ccf2aefa923096aa4257",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6ffdec0c_3d13cf08",
+        "filename": "charms/storage/cinder-volume-ceph/tests/unit/conftest.py",
+        "patchSetId": 11
+      },
+      "lineNbr": 78,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**Nit**: triple blank lines; several new test classes repeat `ceph_relation_complete()` setup that a fixture could share.",
       "revId": "8eaf099978cd7f3a7f48ccf2aefa923096aa4257",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }

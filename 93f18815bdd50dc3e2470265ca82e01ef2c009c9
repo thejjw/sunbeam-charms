@@ -1,0 +1,157 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "8d812ab4_de61a371",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 19
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "Automated review (Claude Sonnet Latest)\nReviewed by: Claude Sonnet Latest (openrouter/anthropic/claude-sonnet-5)\n\nSummary: This change lets cinder-volume-ceph consume a pool it does not\nmanage (`create-pool\u003dfalse`), adds a `ceph-check`-based verification step\nbefore reporting ready, pins the backend to the cluster fsid returned by\nthat check (stored in peer app data), and cleans up the backend\u0027s snap\nsettings on `remove`. The commit message is a well-formed conventional\ncommit (`feat(cinder-volume-ceph): ...`) with Change-Id and Signed-off-by\nmatching the author\u0027s own convention elsewhere in the repo\u0027s history; no\nLP bug reference is expected for a feature commit. The diff is large but\ncohesive, and is backed by substantial new unit-test coverage in\n`test_cinder_volume_ceph_scenario.py` (pool opt-out, fsid pinning,\nNOT_RENDERED retry, broker rejection, update-status recheck, removal,\n`snap_name` fallback) plus supporting `conftest.py` fixtures. Zuul CI for\npatch set 19 (buildset 61f7a2205d9e4cb8a27a3c895b4bfad5) is all green:\nopenstack-tox-linters SUCCESS, openstack-tox-pep8 SUCCESS,\nopenstack-tox-py314 SUCCESS, openstack-tox-cover SUCCESS,\ncharm-build-bin-core-storage SUCCESS, func-test-openstack-microovn-ceph\nSUCCESS (38m56s); Verified+1 is recorded on the change. I did not run\nruff/pytest/tox myself and relied on these Zuul results per the review\u0027s\nread-only instructions. The three \"Known behaviour, for reviewers\"\ncaveats in the commit message (rbd-secret-uuid shown as \"unknown\" until\nthe hypervisor\u0027s libvirt secret exists, the backend reporting active\nwithout a ceph-access relation, and an empty \"Error in charm\" status on a\nsnapd change conflict) are accepted, pre-existing/documented trade-offs\nrather than regressions introduced here, and are reasonable to merge with\nas explicitly flagged limitations; none of them block volumes from\nworking once the hypervisor side catches up, they only affect interim\nstatus wording.\n\nFindings:\n\nCritical: 0\n\nHigh: 0\n\nMedium: 2\n\n1. charms/storage/cinder-volume-ceph/src/charm.py:180 — `request_pools`\n   (create-pool\u003dfalse path) writes directly to\n   `self.interface._stored.broker_req`, a leading-underscore attribute of\n   the vendored `ceph-client` interface library, instead of going through\n   a public method of that interface. This is an implementation detail of\n   a third-party library the charm does not own; if a future revision of\n   the interface changes how it tracks the outstanding request (renames\n   `_stored`, stops using `StoredState`, etc.) this will silently stop\n   keeping the interface\u0027s cache in sync with relation data, and nothing\n   in this charm\u0027s test suite would catch a change on the library side.\n   Suggest adding a short comment noting the dependency on this private\n   attribute (so a future interface bump is cross-checked) or, better,\n   requesting/upstreaming a small public helper on\n   `CephClientRequires`/`CephBrokerRq` for \"send an empty request\" so\n   callers don\u0027t have to reach into `_stored`.\n\n2. charms/storage/cinder-volume-ceph/src/charm.py:483-486 and\n   charm.py:526-537 — in `configure_snap`, when `check_fsid` raises\n   `BlockedExceptionError` (cluster mismatch detected only after writing\n   new backend settings to the snap), the handler calls\n   `self._restore_backend_settings(previous)` before re-raising. That\n   restore does `self.get_snap().set(restore, typed\u003dTrue)`\n   (charm.py:537) with no error handling of its own. If this second snap\n   write itself fails (snapd busy/locked — the same class of problem the\n   commit message\u0027s \"snapd change conflict\" caveat already acknowledges),\n   the resulting `SnapError`/similar exception propagates instead of the\n   original, more informative `BlockedExceptionError`, so the operator\n   sees a generic hook error rather than the intended \"ceph cluster fsid\n   changed\" message, and the backend is left with the bad (wrong-cluster)\n   settings still applied since the restore never completed. Consider\n   wrapping the restore call in its own try/except that logs on failure\n   and still re-raises the original `BlockedExceptionError`, so the\n   descriptive block message is preserved even when the best-effort\n   restore itself cannot complete.\n\nLow: 3\n\n1. charms/storage/cinder-volume-ceph/src/charm.py:569-580 — the `match`\n   statement in `check_pool` has no `case _:` fallback. `CephCheckResult`\n   maps unknown integer codes to `ERROR` via `_missing_`, which protects\n   against unexpected *subprocess return codes*, but if a future edit adds\n   a new `CephCheckResult` member and forgets to add a matching `case`\n   here, `msg` would be unbound and raise `UnboundLocalError` instead of a\n   clear blocked message. A trailing `case _: msg \u003d \"ceph pool check\n   failed; see juju debug-log\"` would make this robust against that\n   maintenance mistake.\n\n2. charms/storage/cinder-volume-ceph/src/charm.py:229 —\n   `f\"exit-code {rsp[\"exit-code\"]}\"` nests the same quote character inside\n   an f-string (PEP 701). This parses only on Python ≥3.12, which matches\n   this charm\u0027s `base: ubuntu@26.04`, so it is not currently broken, but\n   it is fragile style if this file is ever copied into a charm targeting\n   an older base. Suggest `exit_code \u003d rsp.get(\"exit-code\"); ... f\"exit-code\n   {exit_code}\"` for portability and readability.\n\n3. charms/storage/cinder-volume-ceph/src/charm.py:352-353 — `\"fsid\":\n   self.peers.get_app_data(FSID_PEER_KEY) or` with the continuation\n   `self.ceph.provider_fsid,` on the next line relies on being inside a\n   dict literal for implicit continuation; it reads awkwardly compared to\n   the rest of the method. Wrapping the expression in parentheses (or\n   putting it on one line) would make the operator precedence and\n   continuation obvious at a glance.\n\nNit: 3\n\n1. charm.py:577 — `msg \u003d f\"ceph cluster unreachable\"` has an `f` prefix\n   with no interpolation; drop the `f`.\n\n2. charm.py:341-344, 554-557, 581-582, 596-598 — several double/triple\n   blank lines between methods are inconsistent with the single blank\n   line used elsewhere in the file; running the project\u0027s `black`/`ruff\n   format` would normalize this (did not block `openstack-tox-pep8`, but\n   worth tidying before merge).\n\n3. charm.py:558-563 — `check_pool`\u0027s docstring return description (\"the\n   outcome when the pool is usable (OK or NOT_RENDERED) None if the snap\n   has no ceph-check\") is missing a separating period/clearer line break\n   between the two return cases.\n\nCI consulted: Zuul buildset 61f7a2205d9e4cb8a27a3c895b4bfad5 for patch set\n19 — openstack-tox-linters: SUCCESS, openstack-tox-pep8: SUCCESS,\nopenstack-tox-py314: SUCCESS, openstack-tox-cover: SUCCESS,\ncharm-build-bin-core-storage: SUCCESS, func-test-openstack-microovn-ceph:\nSUCCESS. Verified label: +1 (Zuul, autogenerated:zuul:check).\n\nSuggested vote: Code-Review +1 | 0 | -1\n\nGerrit change (patch set 19): https://review.opendev.org/c/openstack/sunbeam-charms/+/1009341/19\nauto-review:93f18815bdd50dc3e2470265ca82e01ef2c009c9",
+      "revId": "93f18815bdd50dc3e2470265ca82e01ef2c009c9",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ec98535d_b67a60fd",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 19
+      },
+      "lineNbr": 180,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**Medium**: request_pools (create-pool\u003dfalse path) writes directly to self.interface._stored.broker_req, a leading-underscore attribute of the vendored ceph-client interface library, instead of going through a public method. This is an implementation detail of a third-party library the charm does not own; if a future revision changes how it tracks the outstanding request this will silently stop keeping the interface\u0027s cache in sync with relation data, and nothing in this charm\u0027s test suite would catch it. Suggest adding a comment noting the dependency on this private attribute, or upstreaming a small public helper on CephClientRequires/CephBrokerRq for \u0027send an empty request\u0027.",
+      "revId": "93f18815bdd50dc3e2470265ca82e01ef2c009c9",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "3854423a_3b940dea",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 19
+      },
+      "lineNbr": 229,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**Low**: f\"exit-code {rsp[\\\"exit-code\\\"]}\" nests the same quote character inside an f-string (PEP 701). Parses only on Python \u003e\u003d3.12, matching this charm\u0027s base: ubuntu@26.04, so not currently broken, but fragile if this file is ever copied into a charm targeting an older base. Suggest extracting exit_code \u003d rsp.get(\u0027exit-code\u0027) first for portability.",
+      "revId": "93f18815bdd50dc3e2470265ca82e01ef2c009c9",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "12e99568_3a212807",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 19
+      },
+      "lineNbr": 341,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**Nit**: several double/triple blank lines between methods (also at 554-557, 581-582, 596-598) are inconsistent with the single blank line used elsewhere in the file; running black/ruff format would normalize this (did not block openstack-tox-pep8, but worth tidying before merge).",
+      "revId": "93f18815bdd50dc3e2470265ca82e01ef2c009c9",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "5eced228_7f1102e2",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 19
+      },
+      "lineNbr": 352,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**Low**: \"fsid\": self.peers.get_app_data(FSID_PEER_KEY) or with the continuation self.ceph.provider_fsid, on the next line relies on being inside a dict literal for implicit continuation; reads awkwardly. Wrapping the expression in parentheses (or putting it on one line) would make operator precedence and continuation obvious.",
+      "revId": "93f18815bdd50dc3e2470265ca82e01ef2c009c9",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "90f703aa_189ccd80",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 19
+      },
+      "lineNbr": 483,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**Medium**: in configure_snap, when check_fsid raises BlockedExceptionError (cluster mismatch detected after writing new backend settings to the snap), the handler calls self._restore_backend_settings(previous) before re-raising. That restore does self.get_snap().set(restore, typed\u003dTrue) (charm.py:537) with no error handling of its own. If this second snap write itself fails (snapd busy/locked), the resulting SnapError propagates instead of the original BlockedExceptionError, so the operator sees a generic hook error rather than the intended \u0027ceph cluster fsid changed\u0027 message, and the backend is left with the bad settings still applied. Consider wrapping the restore call in its own try/except that logs on failure and still re-raises the original BlockedExceptionError.",
+      "revId": "93f18815bdd50dc3e2470265ca82e01ef2c009c9",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a29000f6_444edac8",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 19
+      },
+      "lineNbr": 558,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**Nit**: check_pool\u0027s docstring return description (\u0027the outcome when the pool is usable (OK or NOT_RENDERED) None if the snap has no ceph-check\u0027) is missing a separating period/clearer line break between the two return cases.",
+      "revId": "93f18815bdd50dc3e2470265ca82e01ef2c009c9",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "435c13ad_a04b8dbc",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 19
+      },
+      "lineNbr": 569,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**Low**: the match statement in check_pool has no \u0027case _:\u0027 fallback. CephCheckResult maps unknown integer codes to ERROR via _missing_, but if a future edit adds a new CephCheckResult member and forgets a matching case here, msg would be unbound and raise UnboundLocalError instead of a clear blocked message. A trailing case _: msg \u003d \u0027ceph pool check failed; see juju debug-log\u0027 would make this robust.",
+      "revId": "93f18815bdd50dc3e2470265ca82e01ef2c009c9",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "45e984ee_abf05d98",
+        "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
+        "patchSetId": 19
+      },
+      "lineNbr": 577,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:43:04Z",
+      "side": 1,
+      "message": "**Nit**: msg \u003d f\"ceph cluster unreachable\" has an f prefix with no interpolation; drop the f.",
+      "revId": "93f18815bdd50dc3e2470265ca82e01ef2c009c9",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
