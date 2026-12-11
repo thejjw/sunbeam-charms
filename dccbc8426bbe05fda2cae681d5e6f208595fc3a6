@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d78795c9_97ac2347",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38581
+      },
+      "writtenOn": "2026-12-11T23:20:22Z",
+      "side": 1,
+      "message": "Backport of [1017723](https://review.opendev.org/c/openstack/sunbeam-charms/+/1017723) to stable/2026.1, stacked on [1015218](https://review.opendev.org/c/openstack/sunbeam-charms/+/1015218) to include the encrypted storage mount and reboot reliability fixes",
+      "revId": "dccbc8426bbe05fda2cae681d5e6f208595fc3a6",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
