@@ -50,6 +50,91 @@
       "message": "Lets wait for snap to publish before merging this PR\nhttps://github.com/canonical/snap-cinder-volume/pull/110",
       "revId": "a2d1a10b8f762e776ed2fd65b63a6821817c871d",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "63f819e5_2b40f9ea",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 9
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:44:49Z",
+      "side": 1,
+      "message": "Automated review (Claude Opus Latest)\nReviewed by: Claude Opus Latest (anthropic/claude-sonnet-5)\n\nSummary: This change adds replication-target support to the cinder-volume-purestorage\ncharm: new config options (replication-target-name/address/api-token/type/sync-uniform,\nreplication-driver-ssl-cert), a pydantic RequiredIfGroup to enforce that the three\nreplication-target fields are set together, a snap-feature gate (_snap_supports) that\nblocks the unit when replication-driver-ssl-cert is set but the installed cinder-volume\nsnap does not yet advertise support for it, and a rejection of pure-trisync-enabled since\nonly one replication target is supported. The change is well covered by new unit tests\n(TestReplication, TestReplicationTLS, TestReplicationTLSSnapGuard, TestSnapSupports,\nTestTriSyncRejected) and the commit message, Change-Id and Signed-off-by trailer are all\npresent and well formed. Zuul check on patch set 9 (buildset cbacd3f201ee4d409fb9e302a47d6a85)\nreports Verified+1 with all jobs SUCCESS: openstack-tox-linters, openstack-tox-pep8,\nopenstack-tox-py314, openstack-tox-cover, and charm-build-bin-storage-d; the change also\nalready carries Code-Review+1 (Heather Lanigan) and Code-Review+2 (Hemanth Nakkina) on\nGerrit, with Hemanth\u0027s latest inline comment noting the companion snap-cinder-volume\nfeature PR (canonical/snap-cinder-volume#110) should land before this merges — an external\ncoordination note rather than a defect in this charm\u0027s code.\n\nFindings:\n\nCritical: 0\n\nHigh: 0\n\nMedium: 1\n- charms/storage/cinder-volume-purestorage/src/charm.py:168-174 — `_snap_supports` only\n  catches `snap_module.SnapError` around `snap_module.SnapCache()[self.snap_name]`. In\n  charms/operator_libs_linux/v2/snap.py, `SnapCache.__getitem__` raises\n  `SnapNotFoundError` when the snap is not known to snapd, and `SnapNotFoundError`\n  subclasses `Error` directly, not `SnapError`. If the cinder-volume snap is not yet\n  present/known on the machine when `configure_snap` runs (e.g. a race between the\n  cinder-volume relation reporting ready and the snap actually being installed by the\n  principal), this raises an uncaught `SnapNotFoundError` out of `get_backend_configuration`\n  instead of failing gracefully with a Blocked/Waiting status, which would surface as an\n  unhandled hook error. This branch is also not exercised by the new tests (`_mock_snap`\n  mocks `module.SnapError \u003d RuntimeError` and never raises a \"not found\" style error).\n  Suggested fix: broaden the except clause to also catch `snap_module.SnapNotFoundError`\n  (or catch a shared base such as `snap_module.Error`), and add a unit test for the\n  snap-not-found path.\n\nLow: 1\n- charms/storage/cinder-volume-purestorage/src/charm.py:188-194 — the `replication-device`\n  string is built by naive comma/colon-joining of `replication-target-name`,\n  `replication-target-address`, and `replication-target-api-token` with no validation that\n  these values do not themselves contain a comma or colon. A target name or address\n  containing a comma would silently corrupt the resulting `replication_device` value passed\n  to the Cinder driver. Low likelihood given typical FlashArray naming/addressing, but no\n  guard exists today. Suggested fix: reject values containing `,` or `:` in the relevant\n  field validators, or document the restriction in the config option description.\n\nNit: 2\n- charms/storage/cinder-volume-purestorage/src/charm.py:159-161, 175-177, 202-205 — two\n  blank lines separate `_configuration_type_overrides`/`_snap_supports` and\n  `_snap_supports`/`get_backend_configuration`, and three blank lines trail before\n  `if __name__ \u003d\u003d \"__main__\":`. The rest of the class (e.g. `backend_key` to\n  `_configuration_type_overrides`) uses a single blank line between methods; this is purely\n  cosmetic and apparently not flagged by the project\u0027s ruff/pep8 configuration (CI is green),\n  but it is inconsistent with the surrounding style.\n- charms/storage/cinder-volume-purestorage/src/charm.py:168 — `_snap_supports` calls\n  `self._import_snap()` to re-import the snap module, even though\n  `OSBaseOperatorCharmSnap.__init__` already stores the same import result in\n  `self.snap_module`. Using the cached `self.snap_module` would be slightly more efficient\n  and consistent with the rest of the base class.\n\nZuul results consulted: patch set 9, buildset cbacd3f201ee4d409fb9e302a47d6a85 —\nopenstack-tox-linters SUCCESS, openstack-tox-pep8 SUCCESS, openstack-tox-py314 SUCCESS,\nopenstack-tox-cover SUCCESS, charm-build-bin-storage-d SUCCESS; Verified+1 recorded by Zuul.\n\nSuggested vote: Code-Review +1\n\nGerrit change (patch set 9): https://review.opendev.org/c/openstack/sunbeam-charms/+/1009641/9\nauto-review:a2d1a10b8f762e776ed2fd65b63a6821817c871d",
+      "revId": "a2d1a10b8f762e776ed2fd65b63a6821817c871d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "001b36b0_c8999cd7",
+        "filename": "charms/storage/cinder-volume-purestorage/src/charm.py",
+        "patchSetId": 9
+      },
+      "lineNbr": 159,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:44:49Z",
+      "side": 1,
+      "message": "**Nit**: two blank lines separate _configuration_type_overrides/_snap_supports and _snap_supports/get_backend_configuration, and three blank lines trail before if __name__ \u003d\u003d \u0027__main__\u0027:. The rest of the class uses a single blank line between methods; purely cosmetic (CI/ruff is green) but inconsistent with surrounding style.",
+      "revId": "a2d1a10b8f762e776ed2fd65b63a6821817c871d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ab78715e_17ecbbed",
+        "filename": "charms/storage/cinder-volume-purestorage/src/charm.py",
+        "patchSetId": 9
+      },
+      "lineNbr": 168,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:44:49Z",
+      "side": 1,
+      "message": "**Nit**: _snap_supports calls self._import_snap() to re-import the snap module, even though OSBaseOperatorCharmSnap.__init__ already stores the same import result in self.snap_module. Using the cached self.snap_module would be slightly more efficient and consistent with the rest of the base class.",
+      "revId": "a2d1a10b8f762e776ed2fd65b63a6821817c871d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "be104af9_c42ffe6d",
+        "filename": "charms/storage/cinder-volume-purestorage/src/charm.py",
+        "patchSetId": 9
+      },
+      "lineNbr": 168,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:44:49Z",
+      "side": 1,
+      "message": "**Medium**: _snap_supports only catches snap_module.SnapError around SnapCache()[self.snap_name]. SnapCache.__getitem__ raises SnapNotFoundError when the snap is not known to snapd, and SnapNotFoundError subclasses Error directly, not SnapError. If the cinder-volume snap is not yet present/known when configure_snap runs (e.g. a race between the relation reporting ready and the snap actually being installed), this raises an uncaught SnapNotFoundError instead of failing gracefully, surfacing as an unhandled hook error. Not exercised by the new tests. Suggested fix: broaden the except clause to also catch snap_module.SnapNotFoundError (or a shared base such as snap_module.Error), and add a unit test for the snap-not-found path.",
+      "revId": "a2d1a10b8f762e776ed2fd65b63a6821817c871d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "eff9ce61_cafe414e",
+        "filename": "charms/storage/cinder-volume-purestorage/src/charm.py",
+        "patchSetId": 9
+      },
+      "lineNbr": 188,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:44:49Z",
+      "side": 1,
+      "message": "**Low**: the replication-device string is built by naive comma/colon-joining of replication-target-name, replication-target-address, and replication-target-api-token with no validation that these values do not themselves contain a comma or colon. A target name or address containing a comma would silently corrupt the resulting replication_device value passed to the Cinder driver. Low likelihood given typical FlashArray naming/addressing, but no guard exists today. Suggested fix: reject values containing \u0027,\u0027 or \u0027:\u0027 in the relevant field validators, or document the restriction.",
+      "revId": "a2d1a10b8f762e776ed2fd65b63a6821817c871d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }

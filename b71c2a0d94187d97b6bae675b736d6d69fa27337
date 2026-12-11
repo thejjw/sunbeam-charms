@@ -53,6 +53,74 @@
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "1b74c876_cb094387",
+        "filename": "charms/storage/cinder-volume-purestorage/src/charm.py",
+        "patchSetId": 7
+      },
+      "lineNbr": 129,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:44:49Z",
+      "side": 1,
+      "message": "**Medium**: `replication-target-address` (`IPvAnyAddress | str`) and `replication-target-name` are free text placed into the `,`/`:` delimited `replication_device` string (:152-156). A comma injects/overrides keys (e.g. `10.0.0.1,type:sync`). Fix: a BeforeValidator rejecting `,`, `:` and whitespace; validate address as IP or hostname; add negative tests.",
+      "revId": "b71c2a0d94187d97b6bae675b736d6d69fa27337",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6c9d4774_a06cadb7",
+        "filename": "charms/storage/cinder-volume-purestorage/src/charm.py",
+        "patchSetId": 7
+      },
+      "lineNbr": 134,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:44:49Z",
+      "side": 1,
+      "message": "**Nit**: formatting would fail `black --check` at 79 cols: :134 too long, extra blank lines at :145-146 and :165-168. Run `tox -e fmt` (pep8 gate does not cover charms/storage/* - run_tox.sh:56-57, pre-existing CI gap).",
+      "revId": "b71c2a0d94187d97b6bae675b736d6d69fa27337",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ac6c1d44_08d37e03",
+        "filename": "charms/storage/cinder-volume-purestorage/src/charm.py",
+        "patchSetId": 7
+      },
+      "lineNbr": 138,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:44:49Z",
+      "side": 1,
+      "message": "**High**: `replication-driver-ssl-cert` is forwarded as raw PEM unconditionally (even with no replication target), relying on an unreleased snap-cinder-volume change with no `Depends-On:`. With the current snap the multi-line PEM is rendered inline into backend.conf, which oslo.config rejects, so the whole backend fails. Fix: add `Depends-On:` to the snap PR, document the minimum snap revision in charmcraft.yaml:211-218, drop/block the cert when `replication-target-name` is unset, follow the existing PEM pattern (c757e821).",
+      "revId": "b71c2a0d94187d97b6bae675b736d6d69fa27337",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "eecda488_995a0899",
+        "filename": "charms/storage/cinder-volume-purestorage/src/charm.py",
+        "patchSetId": 7
+      },
+      "lineNbr": 140,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:44:49Z",
+      "side": 1,
+      "message": "**Low**: `certificate_validator` accepts exactly one certificate; an external array CA often needs an intermediate+root bundle. Use `certificate_bundle_validator` (as NetApp/Nimble do) or document the single-cert limitation.",
+      "revId": "b71c2a0d94187d97b6bae675b736d6d69fa27337",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "c6a36ba7_d1c438ac",
@@ -84,6 +152,57 @@
       "side": 1,
       "message": "Done. pure-trisync-enabled\u003dtrue is now rejected, with or without a replication target. The unit blocks with \"pure-trisync-enabled requires two replication targets, which are not supported yet\"; the option description says it is not supported yet, as well.\n\nThe same rejection is in the accompanying snap-openstack PR (#961), so `sunbeam storage add` refuses it before anything is deployed, both from a config file and at the interactive prompt.\n\nTested on a single-node Sunbeam: blocked with the message in both cases (target set and unset), active again after reset; the CLI rejects it in both modes and leaves the Juju config unchanges. Multi-target support, which TriSync would need, is left for a follow-up parity change.",
       "parentUuid": "c6a36ba7_d1c438ac",
+      "revId": "b71c2a0d94187d97b6bae675b736d6d69fa27337",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "080e6109_3324c7ad",
+        "filename": "charms/storage/cinder-volume-purestorage/src/charm.py",
+        "patchSetId": 7
+      },
+      "lineNbr": 151,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:44:49Z",
+      "side": 1,
+      "message": "**Medium**: `pure-trisync-enabled\u003dtrue` plus a single replication device is accepted silently; Cinder\u0027s Pure driver needs two devices (sync+async) for TriSync, so the charm is active but TriSync is not enabled. Fix: block/validation error for this combination, plus a unit test.",
+      "revId": "b71c2a0d94187d97b6bae675b736d6d69fa27337",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "cb1782c3_9c221e41",
+        "filename": "charms/storage/cinder-volume-purestorage/tests/unit/conftest.py",
+        "patchSetId": 7
+      },
+      "lineNbr": 85,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:44:49Z",
+      "side": 1,
+      "message": "**Nit**: `complete_state` gains four unrelated options (volume-backend-name, backend-availability-zone, pure-iscsi/nvme-cidr-list), widening the shared fixture so tests no longer prove the minimal mandatory config works. Keep the fixture minimal or explain why.",
+      "revId": "b71c2a0d94187d97b6bae675b736d6d69fa27337",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "64985ede_c04c0c7d",
+        "filename": "charms/storage/cinder-volume-purestorage/tests/unit/test_cinder_volume_purestorage_scenario.py",
+        "patchSetId": 7
+      },
+      "lineNbr": 121,
+      "author": {
+        "id": 37697
+      },
+      "writtenOn": "2026-12-11T12:44:49Z",
+      "side": 1,
+      "message": "**Low**: negative tests use `pytest.raises(Exception)` (also :136, :224) and bind an unused `exc` (F841, hidden because pep8 skips charms/storage); :224 has a stale comment. Fix: assert the specific `pydantic.ValidationError`/Blocked error and match the field name; drop unused `exc` and stale comment.",
       "revId": "b71c2a0d94187d97b6bae675b736d6d69fa27337",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
