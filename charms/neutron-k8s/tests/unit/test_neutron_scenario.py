@@ -63,6 +63,34 @@ class TestAllRelations:
         )
 
     @pytest.mark.parametrize("enabled", [False, True])
+    @pytest.mark.parametrize("legacy_enabled", [False, True])
+    def test_ovn_bgp_plugin(
+        self, ctx, complete_state, enabled, legacy_enabled
+    ):
+        """Render each BGP service plugin when its own setting is enabled."""
+        state = replace(
+            complete_state,
+            config={
+                **complete_state.config,
+                "enable-ovn-bgp": enabled,
+                "enable-dynamic-routing": legacy_enabled,
+            },
+        )
+        state_out = ctx.run(ctx.on.config_changed(), state)
+        assert state_out.unit_status == testing.ActiveStatus("")
+        config = assert_config_file_exists(
+            state_out, ctx, "neutron-server", "/etc/neutron/neutron.conf"
+        ).read_text()
+        plugins = next(
+            line.split("=", 1)[1].strip().split(",")
+            for line in config.splitlines()
+            if line.startswith("service_plugins =")
+        )
+        assert "ovn-router" in plugins
+        assert ("ovn-bgp" in plugins) is enabled
+        assert ("bgp" in plugins) is legacy_enabled
+
+    @pytest.mark.parametrize("enabled", [False, True])
     def test_dynamic_routing_plugin(self, ctx, complete_state, enabled):
         """Opt-in renders BGP and the static scheduler with the OVN plugin."""
         state = replace(
