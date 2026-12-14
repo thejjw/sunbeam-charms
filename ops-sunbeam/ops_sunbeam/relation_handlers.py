@@ -2416,7 +2416,7 @@ class CertificateTransferRequiresHandler(RelationHandler):
         return True
 
     def context(self) -> dict:
-        """Context containing ca cert data."""
+        """Context containing ca cert data from all the relations."""
         receive_ca_cert_relations = list(
             self.model.relations[self.relation_name]
         )
@@ -2424,15 +2424,25 @@ class CertificateTransferRequiresHandler(RelationHandler):
             return {}
 
         ca_bundle = []
-        for k, v in receive_ca_cert_relations[0].data.items():
-            if isinstance(k, Unit) and k != self.model.unit:
-                ca = v.get("ca")
-                chain = json.loads(v.get("chain", "[]"))
-                if ca and ca not in ca_bundle:
-                    ca_bundle.append(ca)
-                for chain_ in chain:
-                    if chain_ not in ca_bundle:
-                        ca_bundle.append(chain_)
+        for relation in receive_ca_cert_relations:
+            for k, v in relation.data.items():
+                if isinstance(k, Unit) and k != self.model.unit:
+                    ca = v.get("ca")
+                    try:
+                        chain = json.loads(v.get("chain", "[]"))
+                    except json.JSONDecodeError:
+                        logger.warning(
+                            "Ignoring invalid chain from %s on relation %s:%s",
+                            k.name,
+                            relation.name,
+                            relation.id,
+                        )
+                        chain = []
+                    if ca and ca not in ca_bundle:
+                        ca_bundle.append(ca)
+                    for chain_ in chain:
+                        if chain_ not in ca_bundle:
+                            ca_bundle.append(chain_)
 
         return {"ca_bundle": "\n".join(ca_bundle)}
 
