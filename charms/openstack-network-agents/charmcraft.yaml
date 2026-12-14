@@ -114,7 +114,35 @@ actions:
       bridge-mapping:
         type: string
         description: |
-          Space separated list of bridge:physnet:iface mappings. (br-ex:physnet1:ens3 ...)
+          Space-separated bridge:physnet:iface mappings. Append :existing to adopt a
+          provisioned bridge without changing its ports.
+      bgp-bridge-config:
+        type: string
+        description: Per-unit BGP bridge configuration in JSON.
+    additionalProperties: false
+  set-bgp-attach:
+    description: Register unnumbered MicroOVN attach intent on the Neutron uplink ports.
+    params:
+      bgp-bridge-config:
+        type: string
+        description: Per-unit BGP bridge configuration in JSON.
+    required: [bgp-bridge-config]
+    additionalProperties: false
+  set-bgp-bridge-peering:
+    description: Register numbered MicroOVN peers on the local OVS bridges.
+    params:
+      bgp-bridge-config:
+        type: string
+        description: Per-unit numbered BGP bridge configuration in JSON.
+    required: [bgp-bridge-config]
+    additionalProperties: false
+  set-bgp-provider-network:
+    description: Mark the flat OVN provider switch for MicroOVN BGP when it is ready.
+    params:
+      physnet:
+        type: string
+        description: Physical network selected for BGP routing in the Sunbeam manifest.
+    required: [physnet]
     additionalProperties: false
   list-nics:
     description: |

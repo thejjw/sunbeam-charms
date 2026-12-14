@@ -45,7 +45,9 @@ def validate_addresses(addresses: object) -> dict[str, str]:
     return addresses
 
 
-def managed_fragment(path: Path, required: bool) -> str | None:
+def managed_fragment(
+    path: Path, required: bool, *, header: str = MANAGED_HEADER
+) -> str | None:
     """Return the current fragment while preserving anything not charm-owned."""
     if path.is_symlink():
         if required:
@@ -55,7 +57,7 @@ def managed_fragment(path: Path, required: bool) -> str | None:
         contents = path.read_text()
     except FileNotFoundError:
         return None
-    if not contents.startswith(MANAGED_HEADER):
+    if not contents.startswith(header):
         if required:
             raise ValueError(
                 f"Refusing to replace operator-owned Netplan file {path}."
@@ -66,7 +68,6 @@ def managed_fragment(path: Path, required: bool) -> str | None:
 
 def reconcile_addresses(path: Path, addresses: dict[str, str]) -> None:
     """Update the managed fragment and reconfigure only changed peering ports."""
-    previous = managed_fragment(path, required=bool(addresses))
     ethernets = {
         name: {
             "match": {"name": name},
@@ -76,30 +77,38 @@ def reconcile_addresses(path: Path, addresses: dict[str, str]) -> None:
         }
         for name, address in addresses.items()
     }
+    reconcile_interfaces(path, ethernets, header=MANAGED_HEADER)
+
+
+def reconcile_interfaces(
+    path: Path, interfaces: dict, *, header: str, section: str = "ethernets"
+) -> None:
+    """Write a managed Netplan fragment and reload only its changed interfaces."""
+    previous = managed_fragment(path, required=bool(interfaces), header=header)
     desired = (
-        MANAGED_HEADER
-        + yaml.safe_dump({"network": {"version": 2, "ethernets": ethernets}})
-        if ethernets
+        header
+        + yaml.safe_dump({"network": {"version": 2, section: interfaces}})
+        if interfaces
         else None
     )
     if previous == desired:
         return
     previous_links = (
-        yaml.safe_load(previous)["network"]["ethernets"] if previous else {}
+        yaml.safe_load(previous)["network"][section] if previous else {}
     )
     changed = sorted(
         name
-        for name in ethernets
-        if ethernets[name] != previous_links.get(name)
+        for name in interfaces
+        if interfaces[name] != previous_links.get(name)
     )
-    _write_fragment(path, desired)
+    write_fragment(path, desired)
     try:
         _reload_networkd()
         if changed:
             _run("networkctl", "reconfigure", *changed)
     except (OSError, subprocess.SubprocessError):
         try:
-            _write_fragment(path, previous)
+            write_fragment(path, previous)
             _reload_networkd()
         except (OSError, subprocess.SubprocessError):
             logger.exception("Failed to restore NDR Netplan configuration.")
@@ -140,7 +149,7 @@ def _run(*argv: str) -> None:
         ) from None
 
 
-def _write_fragment(path: Path, contents: str | None) -> None:
+def write_fragment(path: Path, contents: str | None) -> None:
     """Replace only the charm-owned fragment, with private file permissions."""
     if contents is None:
         path.unlink(missing_ok=True)
