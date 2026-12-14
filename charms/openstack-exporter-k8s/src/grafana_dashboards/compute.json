@@ -41,6 +41,7 @@
     },
     {
       "datasource": "${prometheusds}",
+      "description": "Active Nova instances on the selected hypervisors and in the selected projects.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -84,7 +85,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum by(project_name) (libvirt_domain_info_meta{project_name=~\"$project\"})",
+          "expr": "count(openstack_nova_server_status{status=\"ACTIVE\",hypervisor_hostname=~\"$hypervisor.*\"} and on (tenant_id) openstack_nova_limits_instances_max{tenant=~\"$project\"}) or vector(0)",
           "format": "table",
           "instant": true,
           "interval": "",
@@ -2359,11 +2360,11 @@
         "name": "project",
         "options": [],
         "query": {
-          "query": "libvirt_domain_info_meta",
+          "query": "openstack_nova_limits_instances_max",
           "refId": "StandardVariableQuery"
         },
         "refresh": 1,
-        "regex": ".*project_name=\"([^\"]+).*",
+        "regex": ".*tenant=\"([^\"]+)\".*",
         "skipUrlSync": false,
         "sort": 0,
         "type": "query"
