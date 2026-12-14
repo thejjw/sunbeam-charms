@@ -253,6 +253,14 @@ applications:
     trust: true
     resources:
       consul-image: ghcr.io/canonical/consul:1.19.2
+  # Valkey backs the optional distributed-cache relation of the charm(s)
+  # under test, with client TLS from tls-operator.
+  valkey:
+    charm: ch:valkey
+    channel: 9/stable
+    base: ubuntu@26.04
+    scale: 1
+    trust: true
 
 relations:
 - - mysql:database
@@ -328,6 +336,8 @@ relations:
   - heat:amqp
 - - keystone:send-ca-cert
   - heat:receive-ca-cert
+- - heat:distributed-cache
+  - valkey:valkey-client
 
 - - mysql:database
   - octavia:database
@@ -416,6 +426,9 @@ relations:
 
 - - masakari:consul-management
   - consul:consul-cluster
+
+- - tls-operator:certificates
+  - valkey:client-certificates
 
 ---
 applications:
