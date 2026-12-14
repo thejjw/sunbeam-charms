@@ -20,6 +20,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "a26e8fbb_37322439",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 19
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-14T20:30:15Z",
+      "side": 1,
+      "message": "Thanks. All addressed in the new patchset:\n\nMedium, request_pools and _stored.broker_req: there is no public route\nfor a request without operations. send_request_if_needed compares the\nrequest with an empty CephBrokerRq() when nothing was sent before, so\nan empty request is taken as already sent. The stored request is also\nwhat existing_request_complete reads to emit pools_available, and the\ninterface sets it the same way in _handle_broker_request. So the write\nstays, with a comment explaining the dependency and asking for a\nre-check on interface bumps.\n\nMedium, restore after an fsid mismatch: _restore_backend_settings is\nnow best effort. A SnapError is logged and the original\nBlockedExceptionError still surfaces with the \"ceph cluster fsid\nchanged\" message (test_failed_restore_keeps_cluster_block).\n\nLow: check_pool\u0027s generic case is now \"case _\", so a new result code\ncan\u0027t leave msg unbound; the nested-quote f-string uses a local; the\nfsid fallback is parenthesised.\n\nNits: dropped the f prefixes, fixed the check_pool docstring, and ran\nblack/isort on the charm. I also ran pflake8 on the charm directly and\nfixed every finding in its src and tests, mostly missing or lowercase\ndocstrings.\n\nRelated, and pre-existing: openstack-tox-pep8 passed these nits because\nrun_tox.sh builds its fmt/pep8 path lists with charms/**/src, and\nwithout globstar that only matches one level, so nothing under\ncharms/storage/ was ever formatted or linted. Filed as\nhttps://bugs.launchpad.net/sunbeam-charms/+bug/2192638, with a fix up as\na separate change against main. That change fails pep8 on purpose: the\nremaining findings are in other storage charms, and I\u0027ve left them to\ntheir owners. This patchset fixes every finding in cinder-volume-ceph,\nso this charm is clean with or without that fix.",
+      "parentUuid": "8d812ab4_de61a371",
+      "revId": "93f18815bdd50dc3e2470265ca82e01ef2c009c9",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "ec98535d_b67a60fd",
         "filename": "charms/storage/cinder-volume-ceph/src/charm.py",
         "patchSetId": 19
