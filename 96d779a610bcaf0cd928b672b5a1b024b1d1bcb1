@@ -1,0 +1,67 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e9fc05f0_5789c50e",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 35761
+      },
+      "writtenOn": "2026-12-14T10:48:44Z",
+      "side": 1,
+      "message": "Didn\u0027t have time for a full review yet, but some early comments.",
+      "revId": "96d779a610bcaf0cd928b672b5a1b024b1d1bcb1",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "011a28b1_41caf40d",
+        "filename": "charms/vendor-data-fixture/charmcraft.yaml",
+        "patchSetId": 2
+      },
+      "lineNbr": 1,
+      "author": {
+        "id": 35761
+      },
+      "writtenOn": "2026-12-14T10:48:44Z",
+      "side": 1,
+      "message": "@hemanth.nakkina@canonical.com\n\nThis charm is a fixture, meaning it\u0027s only used for tests, I wonder if we really should let it live under `charms` as production charms, rather than in tests?",
+      "range": {
+        "startLine": 1,
+        "startChar": 0,
+        "endLine": 1,
+        "endChar": 4
+      },
+      "revId": "96d779a610bcaf0cd928b672b5a1b024b1d1bcb1",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "661e0657_c212ed8b",
+        "filename": "libs/external/lib/charms/openstack_vendor_data/v0/vendor_data.py",
+        "patchSetId": 2
+      },
+      "lineNbr": 1,
+      "author": {
+        "id": 35761
+      },
+      "writtenOn": "2026-12-14T10:48:44Z",
+      "side": 1,
+      "message": "As discussed offline, we don\u0027t accept charmlibs anymore. The lib should be contributed to https://github.com/canonical/sunbeam-libs. In a reusable contract. And if the openstack-hypervisor (both charm, and snaps) could already reuse it for parsing, it would be great (if possible, didn\u0027t review yet what\u0027s done in the data in the imp)",
+      "range": {
+        "startLine": 1,
+        "startChar": 0,
+        "endLine": 1,
+        "endChar": 31
+      },
+      "revId": "96d779a610bcaf0cd928b672b5a1b024b1d1bcb1",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
