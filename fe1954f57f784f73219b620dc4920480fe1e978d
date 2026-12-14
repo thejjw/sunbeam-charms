@@ -70,6 +70,24 @@
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "eb130d02_ca0d03a1",
+        "filename": "charms/nova-k8s/src/charm.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 58,
+      "author": {
+        "id": 38595
+      },
+      "writtenOn": "2026-12-14T19:48:57Z",
+      "side": 1,
+      "message": "Trying to generating the filter list from the rock image.",
+      "parentUuid": "29c04377_2c6949c2",
+      "revId": "fe1954f57f784f73219b620dc4920480fe1e978d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "c715a19c_ac31d8be",
@@ -87,6 +105,24 @@
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "e1bd1472_73c28fdf",
+        "filename": "charms/nova-k8s/src/charm.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 120,
+      "author": {
+        "id": 38595
+      },
+      "writtenOn": "2026-12-14T19:48:57Z",
+      "side": 1,
+      "message": "Acknowledged",
+      "parentUuid": "c715a19c_ac31d8be",
+      "revId": "fe1954f57f784f73219b620dc4920480fe1e978d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "e3a632f5_f0137da4",
@@ -100,6 +136,24 @@
       "writtenOn": "2026-03-12T02:23:37Z",
       "side": 1,
       "message": "Does this make unit to Blocked state with clear message on unit status?",
+      "revId": "fe1954f57f784f73219b620dc4920480fe1e978d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "7c2c8cdd_4def20a5",
+        "filename": "charms/nova-k8s/src/charm.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 121,
+      "author": {
+        "id": 38595
+      },
+      "writtenOn": "2026-12-14T19:48:57Z",
+      "side": 1,
+      "message": "Changed it to be non-blocking as per @felipe.reyes@canonical.com comment.",
+      "parentUuid": "e3a632f5_f0137da4",
       "revId": "fe1954f57f784f73219b620dc4920480fe1e978d",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
