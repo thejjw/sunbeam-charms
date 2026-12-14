@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d9b5d4f0_5fcd0ea6",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39548
+      },
+      "writtenOn": "2026-12-14T14:22:50Z",
+      "side": 1,
+      "message": "Thanks, this is a better diagnosis than mine. I blamed the missing retry, but the actual problem is that the worker is never respawned. It matches my lab, where ceilometer-central was running a forkserver process.\n\nI\u0027d fix it outside the charm: pass a fork context to ServiceManager() in ceilometer, like octavia did in 994057, and backport it to 2026.2. cmd/agent_notification.py has the same bare call, so I\u0027d cover both. I was considering a pebble check that restarts the service when the worker is gone, but it would only work around this for one service.\n\nI think the endpoint can merge as it is, since it\u0027s optional and nothing changes without the relation. We shouldn\u0027t relate it in Sunbeam until the image has both the ceilometer fix and python3-redis. If the maintainers prefer a guard in the charm first, I can add the pebble check here.\n\nI can open the ceilometer bug and patch, then rerun the relation-add test with the patched image.",
+      "revId": "e2943e9f5ddbc4d1a36b433c1584323e7d34cf2e",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
