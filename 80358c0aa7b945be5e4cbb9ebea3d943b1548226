@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "827a6531_23008720",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38595
+      },
+      "writtenOn": "2026-12-14T19:47:45Z",
+      "side": 1,
+      "message": "Updated the change with a way to generate the filter list automatically from the rock. Downside is we\u0027re going to download the full rock during `charmcraft pack`.",
+      "revId": "80358c0aa7b945be5e4cbb9ebea3d943b1548226",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
