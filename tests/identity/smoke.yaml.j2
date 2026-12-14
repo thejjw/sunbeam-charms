@@ -68,6 +68,14 @@ applications:
     trust: true
     resources:
       horizon-image: ghcr.io/canonical/horizon:2026.2-26.04_edge
+  # Valkey backs the optional distributed-cache relation of the charm(s)
+  # under test, with client TLS from tls-operator.
+  valkey:
+    charm: ch:valkey
+    channel: 9/stable
+    base: ubuntu@26.04
+    scale: 1
+    trust: true
 
 relations:
 - - mysql:database
@@ -93,4 +101,11 @@ relations:
   - horizon:receive-ca-cert
 - - keystone:keystone-saml
   - keystone-saml:keystone-saml
+
+- - tls-operator:certificates
+  - valkey:client-certificates
+- - keystone:distributed-cache
+  - valkey:valkey-client
+- - horizon:distributed-cache
+  - valkey:valkey-client
 
