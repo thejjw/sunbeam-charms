@@ -38,8 +38,8 @@ should_test_ops_sunbeam() {
 
 if [[ $1 == "fmt" ]];
 then
-    src_path_array=$(ls -d -1 "charms/"**/src)
-    tst_path_array=$(ls -d -1 "charms/"**/tests)
+    src_path_array=$(all_charms | sed 's|.*|charms/&/src|')
+    tst_path_array=$(all_charms | sed 's|.*|charms/&/tests|')
     lib_path_array=$(ls -d -1 "charms/"**/lib)
 
     src_path="${src_path_array[*]}"
@@ -53,8 +53,8 @@ then
     black --config pyproject.toml ${src_path} ${tst_path} ${ops_sunbeam_src_path} ${ops_sunbeam_tst_path}
 elif [[ $1 == "pep8" ]];
 then
-    src_path_array=$(ls -d -1 "charms/"**/src)
-    tst_path_array=$(ls -d -1 "charms/"**/tests)
+    src_path_array=$(all_charms | sed 's|.*|charms/&/src|')
+    tst_path_array=$(all_charms | sed 's|.*|charms/&/tests|')
 
     src_path="${src_path_array[*]}"
     tst_path="${tst_path_array[*]}"
