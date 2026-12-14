@@ -12,6 +12,8 @@ configure:
 tests:
   - openstack:
     - zaza.sunbeam.charm_tests.identity.identity.IdentityTests
+    - zaza.sunbeam.charm_tests.distributed_cache.tests.KeystoneDistributedCacheTest
+    - zaza.sunbeam.charm_tests.distributed_cache.tests.HorizonDistributedCacheTest
 tests_options:
   trust:
     - smoke
@@ -84,3 +86,6 @@ target_deploy_status:
   horizon:
     workload-status: active
     workload-status-message-regex: '^$'
+  valkey:
+    workload-status: active
+    workload-status-message-regex: '^.*$'

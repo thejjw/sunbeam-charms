@@ -382,6 +382,9 @@
       - charms/horizon-k8s/
       - charms/keystone-k8s/
       - charms/keystone-saml-k8s/
+      - tests/identity/
+      - tests/local/zaza/sunbeam/charm_tests/identity/
+      - tests/local/zaza/sunbeam/charm_tests/distributed_cache/
       - rebuild
     irrelevant-files:
       - ops-sunbeam/ops_sunbeam/test_.*\.py
@@ -530,6 +533,7 @@
       - tests/local/zaza/sunbeam/charm_tests/api_audit/
       - tests/local/zaza/sunbeam/charm_tests/tempest_k8s/
       - tests/local/zaza/sunbeam/charm_tests/openstack_images_sync_k8s/
+      - tests/local/zaza/sunbeam/charm_tests/distributed_cache/
       - rebuild
     irrelevant-files:
       - ops-sunbeam/ops_sunbeam/test_.*\.py
@@ -589,6 +593,7 @@
       - tests/local/zaza/sunbeam/charm_tests/neutron/
       - tests/local/zaza/sunbeam/charm_tests/api_audit/
       - tests/local/zaza/sunbeam/charm_tests/octavia/
+      - tests/local/zaza/sunbeam/charm_tests/distributed_cache/
       - rebuild
     irrelevant-files:
       - ops-sunbeam/ops_sunbeam/test_.*\.py
