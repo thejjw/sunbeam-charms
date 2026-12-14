@@ -71,6 +71,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "c3974506_4143ff18",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 9
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39104
+      },
+      "writtenOn": "2026-12-14T17:43:26Z",
+      "side": 1,
+      "message": "Thanks. Addressed in the next patch set:\n- Medium: confirmed, SnapNotFoundError subclasses Error, not SnapError.\n  _snap_supports now catches it and sets Waiting (\"Waiting for cinder-volume\n  snap\") instead of raising; added test_waiting_when_snap_not_installed.\n- Low: replication-target-name and -address now reject commas. Colons are\n  left allowed on purpose: oslo.config\u0027s Dict type splits each pair on the\n  first colon only, so they are safe in values, and rejecting them would break\n  IPv6 target addresses (covered by test_ipv6_target_address_accepted). The\n  token is a UUID, and is not validated to avoid echoing a secret in status.\n- Nits: blank lines fixed; _snap_supports uses self.snap_module.",
+      "parentUuid": "63f819e5_2b40f9ea",
+      "revId": "a2d1a10b8f762e776ed2fd65b63a6821817c871d",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "001b36b0_c8999cd7",
         "filename": "charms/storage/cinder-volume-purestorage/src/charm.py",
         "patchSetId": 9
