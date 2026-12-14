@@ -46,7 +46,7 @@
     description: |
       Build the charms in OpenStack Sunbeam project.
     check:
-      fail-fast: true
+      fail-fast: false
       jobs:
         - charm-build-bin-core-identity
         - charm-build-bin-core-compute
