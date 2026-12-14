@@ -41,6 +41,7 @@ import ops_sunbeam.charm as sunbeam_charm
 import ops_sunbeam.guard as sunbeam_guard
 import ops_sunbeam.relation_handlers as sunbeam_rhandlers
 import ops_sunbeam.tracing as sunbeam_tracing
+import ovn_bgp
 import tenacity
 import yaml
 from charms.grafana_agent.v0.cos_agent import (
@@ -125,6 +126,16 @@ class OpenstackNetworkAgentsOperatorCharm(
         self.framework.observe(
             self.on.set_network_agents_local_settings_action,
             self._set_network_agents_local_settings_action,
+        )
+        self.framework.observe(
+            self.on.set_bgp_attach_action, self._set_bgp_attach_action
+        )
+        self.framework.observe(
+            self.on.set_bgp_bridge_peering_action, self._set_bgp_bridge_peering_action
+        )
+        self.framework.observe(
+            self.on.set_bgp_provider_network_action,
+            self._set_bgp_provider_network_action,
         )
         self.framework.observe(
             self.on.list_nics_action,
@@ -333,8 +344,61 @@ class OpenstackNetworkAgentsOperatorCharm(
             # enable-chassis-as-gw is a boolean, so we want to allow false values to be set
             if event.params.get(action_param) is not None:
                 new_snap_settings[setting] = event.params.get(action_param)
-        if new_snap_settings:
-            self.set_snap_data(new_snap_settings)
+        try:
+            bgp = None
+            if raw := event.params.get("bgp-bridge-config"):
+                bgp = ovn_bgp.parse_bridge_config(
+                    raw, event.params.get("bridge-mapping", "")
+                )
+                ovn_bgp.validate_host(bgp, before_provisioning=True)
+            if new_snap_settings:
+                self.set_snap_data(new_snap_settings)
+            if bgp:
+                ovn_bgp.configure_managed_bridges(bgp)
+                ovn_bgp.validate_host(bgp)
+                ovn_bgp.register_chassis(bgp)
+        except (
+            ValueError,
+            OSError,
+            subprocess.SubprocessError,
+            snap.SnapError,
+        ) as exc:
+            event.fail(f"Unable to apply local network settings: {exc}")
+
+    def _set_bgp_attach_action(self, event: ops.ActionEvent) -> None:
+        """Register peer intent on this chassis's Neutron fabric uplinks."""
+        try:
+            config = ovn_bgp.parse_bridge_config(event.params["bgp-bridge-config"])
+            attached = (
+                ovn_bgp.register_attach(config)
+                and ovn_bgp.reconcile_provider_mappings()
+            )
+            status = "registered" if attached else "pending"
+            event.set_results({"attach-status": status})
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            event.fail(f"Unable to register BGP attach intent: {exc}")
+
+    def _set_bgp_bridge_peering_action(self, event: ops.ActionEvent) -> None:
+        """Register numbered peers on the local OVS bridges."""
+        try:
+            config = ovn_bgp.parse_bridge_config(event.params["bgp-bridge-config"])
+            ovn_bgp.validate_host(config)
+            ovn_bgp.configure_numbered_addresses(config)
+            ready = (
+                ovn_bgp.register_bridge_peering(config)
+                and ovn_bgp.reconcile_provider_mappings()
+            )
+            event.set_results({"bridge-peering-status": "registered" if ready else "pending"})
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            event.fail(f"Unable to register numbered BGP peering: {exc}")
+
+    def _set_bgp_provider_network_action(self, event: ops.ActionEvent) -> None:
+        try:
+            marked = ovn_bgp.mark_provider(event.params["physnet"])
+            status = "registered" if marked else "pending"
+            event.set_results({"provider-status": status})
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            event.fail(f"Unable to mark BGP provider network: {exc}")
 
     def _dynamic_routing_transport(self) -> dict[str, str]:
         """Get transport settings for the same RabbitMQ vhost as Neutron."""
