@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f414d457_3b3a410b",
+        "filename": "charms/openstack-exporter-k8s/src/grafana_dashboards/compute.json",
+        "patchSetId": 1
+      },
+      "lineNbr": 88,
+      "author": {
+        "id": 10366
+      },
+      "writtenOn": "2026-12-15T07:34:23Z",
+      "side": 1,
+      "message": "\\\"$hypervisor.*\\\" --\u003e both node1 and node10 are considered for the hypervisor node1.\n\nSame pattern is observed in other places outside this PR as well.\nCan you check if .* is necessary?",
+      "revId": "e4303efd5c064ea58531043e1af170c50746d20c",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
