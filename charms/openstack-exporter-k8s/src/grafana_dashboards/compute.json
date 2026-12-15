@@ -149,7 +149,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum(openstack_nova_vcpus_used{hostname=~\"$hypervisor.*\"}) / sum(openstack_nova_vcpus_available{hostname=~\"$hypervisor.*\"}) * 100",
+          "expr": "sum(openstack_nova_vcpus_used{hostname=~\"$hypervisor\"}) / sum(openstack_nova_vcpus_available{hostname=~\"$hypervisor\"}) * 100",
           "instant": false,
           "interval": "",
           "legendFormat": "",
@@ -214,7 +214,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum(openstack_nova_memory_used_bytes{hostname=~\"$hypervisor.*\"}) / sum(openstack_nova_memory_available_bytes{hostname=~\"$hypervisor.*\"}) * 100",
+          "expr": "sum(openstack_nova_memory_used_bytes{hostname=~\"$hypervisor\"}) / sum(openstack_nova_memory_available_bytes{hostname=~\"$hypervisor\"}) * 100",
           "instant": false,
           "interval": "",
           "legendFormat": "",
@@ -279,7 +279,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum(${ceph_without_ephemeral} * ((ceph_cluster_total_used_bytes or vector(0)) / clamp_min((ceph_cluster_total_bytes or vector(0)), 1) * 100)) + ((1 - ${ceph_without_ephemeral}) * (sum(openstack_nova_local_storage_used_bytes{hostname=~\"$hypervisor.*\"}) / sum(openstack_nova_local_storage_available_bytes{hostname=~\"$hypervisor.*\"}) * 100))",
+          "expr": "sum(${ceph_without_ephemeral} * ((ceph_cluster_total_used_bytes or vector(0)) / clamp_min((ceph_cluster_total_bytes or vector(0)), 1) * 100)) + ((1 - ${ceph_without_ephemeral}) * (sum(openstack_nova_local_storage_used_bytes{hostname=~\"$hypervisor\"}) / sum(openstack_nova_local_storage_available_bytes{hostname=~\"$hypervisor\"}) * 100))",
           "instant": false,
           "interval": "",
           "legendFormat": "",
@@ -336,7 +336,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum(openstack_nova_vcpus_used{hostname=~\"$hypervisor.*\"})",
+          "expr": "sum(openstack_nova_vcpus_used{hostname=~\"$hypervisor\"})",
           "instant": false,
           "interval": "",
           "legendFormat": "",
@@ -393,7 +393,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum(openstack_nova_vcpus_available{hostname=~\"$hypervisor.*\"})",
+          "expr": "sum(openstack_nova_vcpus_available{hostname=~\"$hypervisor\"})",
           "instant": false,
           "interval": "",
           "legendFormat": "",
@@ -450,7 +450,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum(openstack_nova_memory_used_bytes{hostname=~\"$hypervisor.*\"})",
+          "expr": "sum(openstack_nova_memory_used_bytes{hostname=~\"$hypervisor\"})",
           "instant": false,
           "interval": "",
           "legendFormat": "",
@@ -507,7 +507,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum(openstack_nova_memory_available_bytes{hostname=~\"$hypervisor.*\"})",
+          "expr": "sum(openstack_nova_memory_available_bytes{hostname=~\"$hypervisor\"})",
           "instant": false,
           "interval": "",
           "legendFormat": "",
@@ -564,7 +564,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum(openstack_nova_local_storage_used_bytes{hostname=~\"$hypervisor.*\"})",
+          "expr": "sum(openstack_nova_local_storage_used_bytes{hostname=~\"$hypervisor\"})",
           "instant": false,
           "interval": "",
           "legendFormat": "",
@@ -621,7 +621,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum(${ceph_without_ephemeral} * (ceph_cluster_total_bytes or vector(0))) + ((1 - ${ceph_without_ephemeral}) * sum(openstack_nova_local_storage_available_bytes{hostname=~\"$hypervisor.*\"}))",
+          "expr": "sum(${ceph_without_ephemeral} * (ceph_cluster_total_bytes or vector(0))) + ((1 - ${ceph_without_ephemeral}) * sum(openstack_nova_local_storage_available_bytes{hostname=~\"$hypervisor\"}))",
           "instant": false,
           "interval": "",
           "legendFormat": "",
