@@ -16,6 +16,23 @@
       "message": "Updated the bundles.",
       "revId": "cb1a08627964ab2021937c20ab91a487e7ee6122",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "af29c01d_0733267c",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 5
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 10366
+      },
+      "writtenOn": "2026-12-15T06:03:42Z",
+      "side": 1,
+      "message": "LGTM",
+      "revId": "cb1a08627964ab2021937c20ab91a487e7ee6122",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
