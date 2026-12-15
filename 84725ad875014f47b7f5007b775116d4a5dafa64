@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f1700293_eab1b924",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 2
+      },
+      "lineNbr": 46,
+      "author": {
+        "id": 10366
+      },
+      "writtenOn": "2026-12-15T04:19:43Z",
+      "side": 1,
+      "message": "Usually what is tested is not part of commit message. If you wish to mention about it you can always comment in the PR.\n\nCan you remove this block on what is tested.",
+      "revId": "84725ad875014f47b7f5007b775116d4a5dafa64",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "173b3ce7_3e4e5dad",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 10366
+      },
+      "writtenOn": "2026-12-15T04:19:43Z",
+      "side": 1,
+      "message": "nit in commit message",
+      "revId": "84725ad875014f47b7f5007b775116d4a5dafa64",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
