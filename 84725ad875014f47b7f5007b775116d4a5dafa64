@@ -20,6 +20,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "68de0931_1502e8d9",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 2
+      },
+      "lineNbr": 46,
+      "author": {
+        "id": 39642
+      },
+      "writtenOn": "2026-12-15T18:25:15Z",
+      "side": 1,
+      "message": "Done in PS3, commit message only. For the record, the testing was: promtool 3.11.3 unit tests (11 scenarios, 61 assertions), including both of Guillaume\u0027s counterexamples, local disk only, per-AZ clusters, same-GiB ties, no Ceph, duplicate exporters and mixed hypervisors; a run after cos-tool topology injection; and a check against a production Prometheus with two Ceph clusters.",
+      "parentUuid": "f1700293_eab1b924",
+      "revId": "84725ad875014f47b7f5007b775116d4a5dafa64",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "173b3ce7_3e4e5dad",
         "filename": "/PATCHSET_LEVEL",
         "patchSetId": 2
