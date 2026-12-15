@@ -57,7 +57,9 @@ Run below commands to install juju controller on microk8s
 Deploy Sunbeam charms
 ~~~~~~~~~~~~~~~~~~~~~
 
-See ./reference-bundles.rst for information about example bundles available here.
+See ``./reference-bundles.rst`` for information about example bundles available
+here. The example bundles target Ubuntu 26.04 and pin the charms maintained in
+this repository to the ``2026.2/edge`` channel.
 
 To use locally built charms, update the following in the bundle
 
@@ -71,7 +73,54 @@ Run below commands to deploy the bundle
    juju add-model sunbeam
    juju deploy ./doc/bundles/full.yaml --trust
 
-Check ``juju status`` and wait for all units to be active.
+The bundles deploy the Kubernetes control plane only. Neutron's
+``ovsdb-cms`` endpoint is provided by ``sunbeam-ovn-proxy``, a machine charm
+that runs in the model hosting MicroOVN.
+
+These steps assume MicroOVN is already deployed in a machine model. Integrate
+the OVN proxy with MicroOVN, and offer its ``ovsdb-cms`` endpoint:
+
+.. code-block:: bash
+
+   juju switch <machine-model>
+   juju deploy sunbeam-ovn-proxy --channel 2026.2/edge
+   juju integrate microovn:ovsdb sunbeam-ovn-proxy:ovsdb
+   juju offer sunbeam-ovn-proxy:ovsdb-cms
+
+Integrate Neutron with the offer from the Kubernetes model:
+
+.. code-block:: bash
+
+   juju switch micro:sunbeam
+   juju integrate neutron:ovsdb-cms <machine-controller>:admin/<machine-model>.sunbeam-ovn-proxy
+
+Neutron stays blocked until this integration is made.
+
+The full charm bundle ``full.yaml`` also deploys Cinder, which requires a
+storage backend on its ``storage-backend`` endpoint. Cinder stays blocked until
+it is integrated with a charm that provides the ``cinder-backend`` interface.
+
+Deploy a backend such as ``cinder-volume`` with ``cinder-volume-ceph`` in the
+machine model, connect it to its database, RabbitMQ, Keystone and Ceph
+relations, then offer its ``storage-backend`` endpoint:
+
+.. code-block:: bash
+
+   juju switch <machine-model>
+   juju offer cinder-volume:storage-backend
+
+Integrate Cinder with the offer from the Kubernetes model:
+
+.. code-block:: bash
+
+   juju switch micro:sunbeam
+   juju integrate cinder:storage-backend <machine-controller>:admin/<machine-model>.cinder-volume
+
+Cinder stays blocked until this integration is made. The minimal charm bundle
+``minimal.yaml`` does not deploy Cinder, so this step does not apply to it.
+
+With these integrations in place, check ``juju status`` and wait for all units
+to be active.
 
 Testing OpenStack Control plane
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -95,8 +144,9 @@ Testing OpenStack Control plane
 
    openstack endpoint list
 
-At this point launching a VM does not work as nova-compute charm does not
-support bringing up ovn-controller.
+Launching a VM requires ``openstack-hypervisor`` and
+``openstack-network-agents`` in the machine model alongside MicroOVN. They are
+not part of these Kubernetes bundles.
 
 
 .. _`juju with microk8s cloud`: https://juju.is/docs/olm/microk8s
