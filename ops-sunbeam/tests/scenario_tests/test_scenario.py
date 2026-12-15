@@ -15,15 +15,23 @@
 # limitations under the License.
 
 """Test charms for unit tests."""
-from . import test_fixtures
-from . import scenario_utils as utils
+
 import re
 
 import pytest
-from ops import testing
+from ops import (
+    testing,
+)
+
+from . import scenario_utils as utils
+from . import (
+    test_fixtures,
+)
 
 
 class TestOSBaseOperatorCharmScenarios:
+    """Check unit status with and without mandatory relations."""
+
     @pytest.mark.parametrize("leader", (True, False))
     def test_no_relations(self, leader):
         """Check charm with no relations becomes active."""
@@ -52,7 +60,7 @@ class TestOSBaseOperatorCharmScenarios:
         )
         secret = utils.get_keystone_secret_definition(relations)
         state = testing.State(
-            leader=True,
+            leader=leader,
             config={},
             containers=[],
             relations=list(relations),
@@ -75,7 +83,7 @@ class TestOSBaseOperatorCharmScenarios:
         )
         secret = utils.get_keystone_secret_definition(relations)
         state = testing.State(
-            leader=True,
+            leader=leader,
             config={},
             containers=[],
             relations=list(relations),
@@ -100,7 +108,7 @@ class TestOSBaseOperatorCharmScenarios:
         )
         secret = utils.get_keystone_secret_definition(relations)
         state = testing.State(
-            leader=True,
+            leader=leader,
             config={},
             containers=[],
             relations=list(relations),
@@ -111,6 +119,8 @@ class TestOSBaseOperatorCharmScenarios:
 
 
 class TestOSBaseOperatorCharmK8SScenarios:
+    """Check readiness for a charm with two workload containers."""
+
     @pytest.mark.parametrize("leader", (True, False))
     @pytest.mark.parametrize(
         "relations", utils.missing_relation(test_fixtures.MyCharmK8S_Metadata)
@@ -125,18 +135,22 @@ class TestOSBaseOperatorCharmK8SScenarios:
         p2 = tmp_path / "c2"
         secret = utils.get_keystone_secret_definition(relations)
         state = testing.State(
-            leader=True,
+            leader=leader,
             config={},
             containers=[
                 testing.Container(
                     name="container1",
                     can_connect=True,
-                    mounts={"local": testing.Mount(location="/etc", source=p1)},
+                    mounts={
+                        "local": testing.Mount(location="/etc", source=p1)
+                    },
                 ),
                 testing.Container(
                     name="container2",
                     can_connect=True,
-                    mounts={"local": testing.Mount(location="/etc", source=p2)},
+                    mounts={
+                        "local": testing.Mount(location="/etc", source=p2)
+                    },
                 ),
             ],
             relations=list(relations),
@@ -161,18 +175,22 @@ class TestOSBaseOperatorCharmK8SScenarios:
         p2 = tmp_path / "c2"
         secret = utils.get_keystone_secret_definition(relations)
         state = testing.State(
-            leader=True,
+            leader=leader,
             config={},
             containers=[
                 testing.Container(
                     name="container1",
                     can_connect=True,
-                    mounts={"local": testing.Mount(location="/etc", source=p1)},
+                    mounts={
+                        "local": testing.Mount(location="/etc", source=p1)
+                    },
                 ),
                 testing.Container(
                     name="container2",
                     can_connect=True,
-                    mounts={"local": testing.Mount(location="/etc", source=p2)},
+                    mounts={
+                        "local": testing.Mount(location="/etc", source=p2)
+                    },
                 ),
             ],
             relations=list(relations),
@@ -198,18 +216,22 @@ class TestOSBaseOperatorCharmK8SScenarios:
         p2 = tmp_path / "c2"
         secret = utils.get_keystone_secret_definition(relations)
         state = testing.State(
-            leader=True,
+            leader=leader,
             config={},
             containers=[
                 testing.Container(
                     name="container1",
                     can_connect=False,
-                    mounts={"local": testing.Mount(location="/etc", source=p1)},
+                    mounts={
+                        "local": testing.Mount(location="/etc", source=p1)
+                    },
                 ),
                 testing.Container(
                     name="container2",
                     can_connect=True,
-                    mounts={"local": testing.Mount(location="/etc", source=p2)},
+                    mounts={
+                        "local": testing.Mount(location="/etc", source=p2)
+                    },
                 ),
             ],
             relations=list(relations),
@@ -235,18 +257,22 @@ class TestOSBaseOperatorCharmK8SScenarios:
         p2 = tmp_path / "c2"
         secret = utils.get_keystone_secret_definition(relations)
         state = testing.State(
-            leader=True,
+            leader=leader,
             config={},
             containers=[
                 testing.Container(
                     name="container1",
                     can_connect=True,
-                    mounts={"local": testing.Mount(location="/etc", source=p1)},
+                    mounts={
+                        "local": testing.Mount(location="/etc", source=p1)
+                    },
                 ),
                 testing.Container(
                     name="container2",
                     can_connect=True,
-                    mounts={"local": testing.Mount(location="/etc", source=p2)},
+                    mounts={
+                        "local": testing.Mount(location="/etc", source=p2)
+                    },
                 ),
             ],
             relations=list(relations),
@@ -257,6 +283,8 @@ class TestOSBaseOperatorCharmK8SScenarios:
 
 
 class TestOSBaseOperatorCharmK8SAPIScenarios:
+    """Check readiness for a single-container API charm."""
+
     @pytest.mark.parametrize("leader", (True, False))
     @pytest.mark.parametrize(
         "relations",
@@ -271,13 +299,15 @@ class TestOSBaseOperatorCharmK8SAPIScenarios:
         p1 = tmp_path / "c1"
         secret = utils.get_keystone_secret_definition(relations)
         state = testing.State(
-            leader=True,
+            leader=leader,
             config={},
             containers=[
                 testing.Container(
                     name="my-service",
                     can_connect=True,
-                    mounts={"local": testing.Mount(location="/etc", source=p1)},
+                    mounts={
+                        "local": testing.Mount(location="/etc", source=p1)
+                    },
                 )
             ],
             relations=list(relations),
@@ -301,13 +331,15 @@ class TestOSBaseOperatorCharmK8SAPIScenarios:
         p1 = tmp_path / "c1"
         secret = utils.get_keystone_secret_definition(relations)
         state = testing.State(
-            leader=True,
+            leader=leader,
             config={},
             containers=[
                 testing.Container(
                     name="my-service",
                     can_connect=True,
-                    mounts={"local": testing.Mount(location="/etc", source=p1)},
+                    mounts={
+                        "local": testing.Mount(location="/etc", source=p1)
+                    },
                 )
             ],
             relations=list(relations),
@@ -333,13 +365,15 @@ class TestOSBaseOperatorCharmK8SAPIScenarios:
         p1 = tmp_path / "c1"
         secret = utils.get_keystone_secret_definition(relations)
         state = testing.State(
-            leader=True,
+            leader=leader,
             config={},
             containers=[
                 testing.Container(
                     name="my-service",
                     can_connect=False,
-                    mounts={"local": testing.Mount(location="/etc", source=p1)},
+                    mounts={
+                        "local": testing.Mount(location="/etc", source=p1)
+                    },
                 )
             ],
             relations=list(relations),
@@ -365,13 +399,15 @@ class TestOSBaseOperatorCharmK8SAPIScenarios:
         p1 = tmp_path / "c1"
         secret = utils.get_keystone_secret_definition(relations)
         state = testing.State(
-            leader=True,
+            leader=leader,
             config={},
             containers=[
                 testing.Container(
                     name="my-service",
                     can_connect=True,
-                    mounts={"local": testing.Mount(location="/etc", source=p1)},
+                    mounts={
+                        "local": testing.Mount(location="/etc", source=p1)
+                    },
                 )
             ],
             relations=list(relations),

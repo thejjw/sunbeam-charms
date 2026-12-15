@@ -47,7 +47,7 @@ then
     lib_path="${lib_path_array[*]}"
 
     ops_sunbeam_src_path="ops-sunbeam/ops_sunbeam"
-    ops_sunbeam_tst_path="ops-sunbeam/tests/unit_tests"
+    ops_sunbeam_tst_path="ops-sunbeam/tests"
 
     isort ${src_path} ${tst_path} ${ops_sunbeam_src_path} ${ops_sunbeam_tst_path}
     black --config pyproject.toml ${src_path} ${tst_path} ${ops_sunbeam_src_path} ${ops_sunbeam_tst_path}
@@ -60,7 +60,7 @@ then
     tst_path="${tst_path_array[*]}"
 
     ops_sunbeam_src_path="ops-sunbeam/ops_sunbeam"
-    ops_sunbeam_tst_path="ops-sunbeam/tests/unit_tests"
+    ops_sunbeam_tst_path="ops-sunbeam/tests"
 
     codespell ${src_path} ${tst_path} ${ops_sunbeam_src_path} ${ops_sunbeam_tst_path} || exit 1
     pflake8 --config pyproject.toml ${src_path} ${tst_path} ${ops_sunbeam_src_path} ${ops_sunbeam_tst_path} || exit 1
@@ -78,7 +78,7 @@ then
     if should_test_ops_sunbeam $2; then
         path_python=$(python3 ./repository.py pythonpath)
         pushd ops-sunbeam
-        PYTHONPATH=$path_python python -m pytest tests/unit_tests/ -v --tb=short || exit 1
+        PYTHONPATH=$path_python python -m pytest tests/ -v --tb=short || exit 1
         popd
     fi
 
@@ -101,7 +101,7 @@ then
         path_python=$(python3 ./repository.py pythonpath)
         pushd ops-sunbeam
         coverage erase
-        PYTHONPATH=$path_python python -m pytest tests/unit_tests/ --cov=ops_sunbeam --cov-branch --cov-config="$COV_CONFIG" --cov-report= --cov-append || exit 1
+        PYTHONPATH=$path_python python -m pytest tests/ --cov=ops_sunbeam --cov-branch --cov-config="$COV_CONFIG" --cov-report= --cov-append || exit 1
         popd
     fi
 

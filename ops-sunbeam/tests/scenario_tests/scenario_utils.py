@@ -20,7 +20,9 @@ import functools
 import itertools
 import json
 
-from ops import testing
+from ops import (
+    testing,
+)
 
 # Data used to create Relation objects. If an incomplete relation is being
 # created only the 'endpoint', 'interface' and 'remote_app_name' key are

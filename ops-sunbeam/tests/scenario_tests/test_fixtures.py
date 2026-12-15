@@ -18,7 +18,6 @@
 
 import ops_sunbeam.charm as sunbeam_charm
 import ops_sunbeam.container_handlers as sunbeam_chandlers
-import ops_sunbeam.core as sunbeam_core
 
 
 class MyCharm(sunbeam_charm.OSBaseOperatorCharm):
