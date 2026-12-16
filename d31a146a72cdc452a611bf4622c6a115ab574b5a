@@ -16,6 +16,24 @@
       "message": "nfs-mount is autoconnected as privileges are added to snap manila-data.\n\nCan you update the code accordingly.",
       "revId": "d31a146a72cdc452a611bf4622c6a115ab574b5a",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a15055eb_ac5e394c",
+        "filename": "charms/manila-data/src/charm.py",
+        "patchSetId": 12
+      },
+      "lineNbr": 87,
+      "author": {
+        "id": 38595
+      },
+      "writtenOn": "2026-12-16T13:22:17Z",
+      "side": 1,
+      "message": "Both plugs are now auto-connected, removed the manual connection logic.",
+      "parentUuid": "f5f3700a_118fb843",
+      "revId": "d31a146a72cdc452a611bf4622c6a115ab574b5a",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
