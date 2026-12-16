@@ -14,10 +14,6 @@
 
 """Shared fixtures for watcher-k8s unit tests."""
 
-from pathlib import (
-    Path,
-)
-
 import charm
 import pytest
 from ops import (
@@ -37,8 +33,6 @@ from ops_sunbeam.test_utils_scenario import (
     sudo_exec,
 )
 
-CHARM_ROOT = Path(__file__).parents[2]
-
 
 @pytest.fixture(autouse=True)
 def _cleanup_db_events():
@@ -50,7 +44,7 @@ def _cleanup_db_events():
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for WatcherOperatorCharm."""
-    return testing.Context(charm.WatcherOperatorCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.WatcherOperatorCharm)
 
 
 @pytest.fixture()

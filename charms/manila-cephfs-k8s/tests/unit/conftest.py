@@ -15,9 +15,6 @@
 """Shared fixtures for manila-cephfs-k8s unit tests."""
 
 import json
-from pathlib import (
-    Path,
-)
 
 import charm
 import pytest
@@ -33,8 +30,6 @@ from ops_sunbeam.test_utils_scenario import (
     identity_credentials_secret,
     k8s_container,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 
 def ceph_nfs_relation_complete(
@@ -66,7 +61,7 @@ def _cleanup_db_events():
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for ManilaShareCephfsCharm."""
-    return testing.Context(charm.ManilaShareCephfsCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.ManilaShareCephfsCharm)
 
 
 @pytest.fixture()

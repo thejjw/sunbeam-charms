@@ -15,9 +15,6 @@
 """Shared fixtures for openstack-network-agents unit tests (ops.testing)."""
 
 import subprocess
-from pathlib import (
-    Path,
-)
 from unittest.mock import (
     MagicMock,
     mock_open,
@@ -29,8 +26,6 @@ import yaml
 from ops import (
     testing,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 FAKE_NODE_NAME = "juju-test-0"
 
@@ -110,10 +105,7 @@ def _mock_heavy_externals(monkeypatch):
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for OpenstackNetworkAgentsOperatorCharm."""
-    return testing.Context(
-        charm.OpenstackNetworkAgentsOperatorCharm,
-        charm_root=CHARM_ROOT,
-    )
+    return testing.Context(charm.OpenstackNetworkAgentsOperatorCharm)
 
 
 def juju_info_relation() -> testing.SubordinateRelation:

@@ -14,10 +14,6 @@
 
 """Shared fixtures for sunbeam-libs unit tests."""
 
-from pathlib import (
-    Path,
-)
-
 import charm
 import pytest
 from ops import (
@@ -27,13 +23,11 @@ from ops_sunbeam.test_utils_scenario import (
     k8s_container,
 )
 
-CHARM_ROOT = Path(__file__).parents[2]
-
 
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for SunbeamLibsCharm."""
-    return testing.Context(charm.SunbeamLibsCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.SunbeamLibsCharm)
 
 
 @pytest.fixture()

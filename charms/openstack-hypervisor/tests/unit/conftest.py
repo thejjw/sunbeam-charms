@@ -15,9 +15,6 @@
 """Shared fixtures for openstack-hypervisor unit tests (ops.testing)."""
 
 import os
-from pathlib import (
-    Path,
-)
 from unittest.mock import (
     MagicMock,
 )
@@ -33,7 +30,6 @@ from ops_sunbeam.test_utils_scenario import (
     identity_credentials_secret,
 )
 
-CHARM_ROOT = Path(__file__).parents[2]
 _REAL_PATH_EXISTS = os.path.exists
 _ABSENT_HOST_PATHS = {
     "/usr/bin/ovs-dpctl",
@@ -183,10 +179,7 @@ def harness(_mock_heavy_externals, monkeypatch):
 @pytest.fixture()
 def ctx(_mock_heavy_externals):
     """Create a testing.Context for HypervisorOperatorCharm."""
-    return testing.Context(
-        charm.HypervisorOperatorCharm,
-        charm_root=CHARM_ROOT,
-    )
+    return testing.Context(charm.HypervisorOperatorCharm)
 
 
 @pytest.fixture()

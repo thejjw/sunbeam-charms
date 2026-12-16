@@ -14,9 +14,6 @@
 
 """Shared fixtures for sunbeam-clusterd unit tests."""
 
-from pathlib import (
-    Path,
-)
 from unittest.mock import (
     MagicMock,
     patch,
@@ -30,8 +27,6 @@ from ops import (
 from ops_sunbeam.test_utils_scenario import (
     peer_relation,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 
 @pytest.fixture(autouse=True)
@@ -73,7 +68,7 @@ def _mock_snap():
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for SunbeamClusterdCharm."""
-    return testing.Context(charm.SunbeamClusterdCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.SunbeamClusterdCharm)
 
 
 @pytest.fixture()

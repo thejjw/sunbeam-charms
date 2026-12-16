@@ -14,10 +14,6 @@
 
 """Shared fixtures for cinder-k8s unit tests."""
 
-from pathlib import (
-    Path,
-)
-
 import charm
 import pytest
 from ops import (
@@ -35,8 +31,6 @@ from ops_sunbeam.test_utils_scenario import (
     k8s_container,
     peer_relation,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 
 def storage_backend_relation_complete() -> testing.Relation:
@@ -61,7 +55,7 @@ def _cleanup_db_events():
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for CinderOperatorCharm."""
-    return testing.Context(charm.CinderOperatorCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.CinderOperatorCharm)
 
 
 @pytest.fixture()

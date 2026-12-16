@@ -14,9 +14,6 @@
 
 """Shared fixtures for octavia-k8s unit tests."""
 
-from pathlib import (
-    Path,
-)
 from unittest import (
     mock,
 )
@@ -41,9 +38,6 @@ from ops_sunbeam.test_utils_scenario import (
     k8s_container,
     peer_relation,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
-
 
 # ---------------------------------------------------------------------------
 # ovsdb-cms relation factory (local, not in shared helpers)
@@ -95,7 +89,7 @@ def _cleanup_db_events():
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for OctaviaOperatorCharm."""
-    return testing.Context(charm.OctaviaOperatorCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.OctaviaOperatorCharm)
 
 
 @pytest.fixture()

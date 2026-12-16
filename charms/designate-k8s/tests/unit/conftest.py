@@ -15,9 +15,6 @@
 """Shared fixtures for designate-k8s unit tests."""
 
 import json
-from pathlib import (
-    Path,
-)
 
 import charm
 import pytest
@@ -37,8 +34,6 @@ from ops_sunbeam.test_utils_scenario import (
     peer_relation,
 )
 
-CHARM_ROOT = Path(__file__).parents[2]
-
 NONCE = "test-nonce-hex"
 RNDC_SECRET_ID = "secret:rndc-key"
 
@@ -53,7 +48,7 @@ def _cleanup_db_events():
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for DesignateOperatorCharm."""
-    return testing.Context(charm.DesignateOperatorCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.DesignateOperatorCharm)
 
 
 # ---------------------------------------------------------------------------

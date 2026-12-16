@@ -14,9 +14,6 @@
 
 """Shared fixtures for manila-data unit tests (ops.testing)."""
 
-from pathlib import (
-    Path,
-)
 from unittest.mock import (
     MagicMock,
 )
@@ -34,8 +31,6 @@ from ops_sunbeam.test_utils_scenario import (
     identity_credentials_relation_complete,
     identity_credentials_secret,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 # ---- Mandatory relations (non-optional requires from charmcraft.yaml) ----
 # amqp, database, identity-credentials
@@ -87,10 +82,7 @@ def _mock_heavy_externals(monkeypatch):
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for ManilaDataOperatorCharm."""
-    return testing.Context(
-        charm.ManilaDataOperatorCharm,
-        charm_root=CHARM_ROOT,
-    )
+    return testing.Context(charm.ManilaDataOperatorCharm)
 
 
 @pytest.fixture()

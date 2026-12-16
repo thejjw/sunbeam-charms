@@ -15,9 +15,6 @@
 """Shared fixtures for magnum-k8s unit tests."""
 
 import json
-from pathlib import (
-    Path,
-)
 
 import charm
 import pytest
@@ -36,8 +33,6 @@ from ops_sunbeam.test_utils_scenario import (
     k8s_api_container,
     k8s_container,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 # -- identity-ops local factories --
 
@@ -118,7 +113,7 @@ def _cleanup_db_events():
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for MagnumOperatorCharm."""
-    return testing.Context(charm.MagnumOperatorCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.MagnumOperatorCharm)
 
 
 @pytest.fixture()

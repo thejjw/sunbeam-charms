@@ -14,10 +14,6 @@
 
 """Shared fixtures for manila-k8s unit tests."""
 
-from pathlib import (
-    Path,
-)
-
 import charm
 import pytest
 from ops import (
@@ -38,8 +34,6 @@ from ops_sunbeam.test_utils_scenario import (
     peer_relation,
     sudo_exec,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 
 def manila_relation_complete(
@@ -64,7 +58,7 @@ def _cleanup_db_events():
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for ManilaOperatorCharm."""
-    return testing.Context(charm.ManilaOperatorCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.ManilaOperatorCharm)
 
 
 @pytest.fixture()

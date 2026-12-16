@@ -15,9 +15,6 @@
 """Shared fixtures for ironic-conductor-k8s unit tests."""
 
 import json
-from pathlib import (
-    Path,
-)
 from unittest import (
     mock,
 )
@@ -36,8 +33,6 @@ from ops_sunbeam.test_utils_scenario import (
     identity_credentials_secret,
     k8s_container,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 
 def _ceph_rgw_relation_complete() -> testing.Relation:
@@ -70,9 +65,7 @@ def _mock_lightkube():
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for IronicConductorOperatorCharm."""
-    return testing.Context(
-        charm.IronicConductorOperatorCharm, charm_root=CHARM_ROOT
-    )
+    return testing.Context(charm.IronicConductorOperatorCharm)
 
 
 def _peer_relation_with_leader_data() -> testing.PeerRelation:

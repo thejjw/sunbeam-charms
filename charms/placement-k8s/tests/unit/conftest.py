@@ -14,9 +14,6 @@
 
 """Shared fixtures for placement-k8s unit tests."""
 
-from pathlib import (
-    Path,
-)
 from unittest.mock import (
     patch,
 )
@@ -37,8 +34,6 @@ from ops_sunbeam.test_utils_scenario import (
     k8s_api_container,
     peer_relation,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 
 @pytest.fixture(autouse=True)
@@ -66,7 +61,7 @@ def _mock_placement_api_healthy():
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for PlacementOperatorCharm."""
-    return testing.Context(charm.PlacementOperatorCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.PlacementOperatorCharm)
 
 
 @pytest.fixture()

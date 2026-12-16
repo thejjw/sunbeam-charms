@@ -15,9 +15,6 @@
 """Shared fixtures for openstack-exporter-k8s unit tests."""
 
 import json
-from pathlib import (
-    Path,
-)
 
 import charm
 import pytest
@@ -27,9 +24,6 @@ from ops import (
 from ops_sunbeam.test_utils_scenario import (
     k8s_container,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
-
 
 # =========================================================================
 # Identity-ops helpers (local – no shared factory exists yet)
@@ -134,9 +128,7 @@ def exporter_peer_relation() -> testing.PeerRelation:
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for OSExporterOperatorCharm."""
-    return testing.Context(
-        charm.OSExporterOperatorCharm, charm_root=CHARM_ROOT
-    )
+    return testing.Context(charm.OSExporterOperatorCharm)
 
 
 @pytest.fixture()

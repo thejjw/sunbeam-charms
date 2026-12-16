@@ -14,10 +14,6 @@
 
 """Shared fixtures for nova-ironic-k8s unit tests."""
 
-from pathlib import (
-    Path,
-)
-
 import charm
 import pytest
 from ops import (
@@ -34,8 +30,6 @@ from ops_sunbeam.test_utils_scenario import (
     peer_relation,
     traefik_route_relation_complete,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 
 def ironic_api_relation_complete(
@@ -60,9 +54,7 @@ def _cleanup_db_events():
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for NovaIronicOperatorCharm."""
-    return testing.Context(
-        charm.NovaIronicOperatorCharm, charm_root=CHARM_ROOT
-    )
+    return testing.Context(charm.NovaIronicOperatorCharm)
 
 
 @pytest.fixture()

@@ -14,9 +14,6 @@
 
 """Shared fixtures for epa-orchestrator unit tests (ops.testing)."""
 
-from pathlib import (
-    Path,
-)
 from unittest.mock import (
     MagicMock,
 )
@@ -26,8 +23,6 @@ import pytest
 from ops import (
     testing,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 
 @pytest.fixture(autouse=True)
@@ -55,10 +50,7 @@ def _mock_heavy_externals(monkeypatch):
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for EpaOrchestratorCharm."""
-    return testing.Context(
-        charm.EpaOrchestratorCharm,
-        charm_root=CHARM_ROOT,
-    )
+    return testing.Context(charm.EpaOrchestratorCharm)
 
 
 def sunbeam_machine_relation() -> testing.SubordinateRelation:

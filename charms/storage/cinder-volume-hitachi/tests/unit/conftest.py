@@ -14,9 +14,6 @@
 
 """Shared fixtures for cinder-volume-hitachi unit tests (ops.testing)."""
 
-from pathlib import (
-    Path,
-)
 from unittest.mock import (
     MagicMock,
 )
@@ -26,8 +23,6 @@ import pytest
 from ops import (
     testing,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 
 def cinder_volume_relation() -> testing.SubordinateRelation:
@@ -62,10 +57,7 @@ def _mock_heavy_externals(monkeypatch):
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for CinderVolumeHitachiOperatorCharm."""
-    return testing.Context(
-        charm.CinderVolumeHitachiOperatorCharm,
-        charm_root=CHARM_ROOT,
-    )
+    return testing.Context(charm.CinderVolumeHitachiOperatorCharm)
 
 
 @pytest.fixture()

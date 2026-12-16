@@ -14,9 +14,6 @@
 
 """Shared fixtures for sunbeam-machine unit tests (ops.testing)."""
 
-from pathlib import (
-    Path,
-)
 from unittest.mock import (
     MagicMock,
     mock_open,
@@ -31,8 +28,6 @@ from charmlibs.snap import (
 from ops import (
     testing,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 
 @pytest.fixture()
@@ -92,7 +87,4 @@ def _mock_heavy_externals(monkeypatch):
 @pytest.fixture()
 def ctx(_mock_heavy_externals):
     """Create a testing.Context for SunbeamMachineCharm."""
-    return testing.Context(
-        charm.SunbeamMachineCharm,
-        charm_root=CHARM_ROOT,
-    )
+    return testing.Context(charm.SunbeamMachineCharm)

@@ -14,20 +14,14 @@
 
 """Shared fixtures for keystone-saml-k8s unit tests."""
 
-from pathlib import (
-    Path,
-)
-
 import charm
 import pytest
 from ops import (
     testing,
 )
 
-CHARM_ROOT = Path(__file__).parents[2]
-
 
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for KeystoneSamlK8SCharm."""
-    return testing.Context(charm.KeystoneSamlK8SCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.KeystoneSamlK8SCharm)

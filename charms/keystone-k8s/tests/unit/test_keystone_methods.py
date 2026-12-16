@@ -99,13 +99,7 @@ def _bootstrap(ctx, state):
 
 def _new_ctx():
     """Create a fresh testing.Context."""
-    from pathlib import (
-        Path,
-    )
-
-    return testing.Context(
-        charm.KeystoneOperatorCharm, charm_root=Path(__file__).parents[2]
-    )
+    return testing.Context(charm.KeystoneOperatorCharm)
 
 
 def _identity_service_relation(extra_roles=None, local_app_data=None):

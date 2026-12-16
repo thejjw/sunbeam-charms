@@ -14,10 +14,6 @@
 
 """Shared fixtures for openstack-images-sync-k8s unit tests."""
 
-from pathlib import (
-    Path,
-)
-
 import charm
 import pytest
 from ops import (
@@ -31,15 +27,11 @@ from ops_sunbeam.test_utils_scenario import (
     k8s_container,
 )
 
-CHARM_ROOT = Path(__file__).parents[2]
-
 
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for OpenstackImagesSyncK8SCharm."""
-    return testing.Context(
-        charm.OpenstackImagesSyncK8SCharm, charm_root=CHARM_ROOT
-    )
+    return testing.Context(charm.OpenstackImagesSyncK8SCharm)
 
 
 @pytest.fixture()

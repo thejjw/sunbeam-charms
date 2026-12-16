@@ -15,9 +15,6 @@
 """Shared fixtures for barbican-k8s unit tests."""
 
 import json
-from pathlib import (
-    Path,
-)
 
 import charm
 import pytest
@@ -36,8 +33,6 @@ from ops_sunbeam.test_utils_scenario import (
     k8s_container,
     peer_relation,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 VAULT_NONCE = "testnonce0123456789abcdef"
 VAULT_CREDS_SECRET_ID = "secret:vault-creds"
@@ -103,9 +98,7 @@ def vault_kv_relation_complete(
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for BarbicanVaultOperatorCharm."""
-    return testing.Context(
-        charm.BarbicanVaultOperatorCharm, charm_root=CHARM_ROOT
-    )
+    return testing.Context(charm.BarbicanVaultOperatorCharm)
 
 
 @pytest.fixture()

@@ -14,9 +14,6 @@
 
 """Shared fixtures for designate-bind-k8s unit tests."""
 
-from pathlib import (
-    Path,
-)
 from unittest.mock import (
     MagicMock,
     patch,
@@ -31,7 +28,6 @@ from ops_sunbeam.test_utils_scenario import (
     peer_relation,
 )
 
-CHARM_ROOT = Path(__file__).parents[2]
 ROCK_BASE_PLAN = {
     "services": {
         "dns-server": {
@@ -65,7 +61,7 @@ def _mock_lightkube():
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for BindOperatorCharm."""
-    return testing.Context(charm.BindOperatorCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.BindOperatorCharm)
 
 
 @pytest.fixture()

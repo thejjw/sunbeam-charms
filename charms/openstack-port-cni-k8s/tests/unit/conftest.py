@@ -105,7 +105,7 @@ def _patch_manifests():
 @pytest.fixture
 def ctx():
     """testing.Context for OpenstackPortCniCharm."""
-    return testing.Context(charm.OpenstackPortCniCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.OpenstackPortCniCharm)
 
 
 @pytest.fixture

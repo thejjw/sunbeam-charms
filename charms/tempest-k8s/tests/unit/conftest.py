@@ -14,10 +14,6 @@
 
 """Shared fixtures for tempest-k8s unit tests."""
 
-from pathlib import (
-    Path,
-)
-
 import charm
 import pytest
 from ops import (
@@ -26,8 +22,6 @@ from ops import (
 from ops_sunbeam.test_utils_scenario import (
     k8s_container,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 # The secret label used by TempestUserIdentityRelationHandler to store
 # credentials in peer app data.
@@ -106,7 +100,7 @@ def tempest_container(
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for TempestOperatorCharm."""
-    return testing.Context(charm.TempestOperatorCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.TempestOperatorCharm)
 
 
 @pytest.fixture()

@@ -14,17 +14,11 @@
 
 """Shared fixtures for neutron-generic-switch-config-k8s unit tests."""
 
-from pathlib import (
-    Path,
-)
-
 import charm
 import pytest
 from ops import (
     testing,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 _SAMPLE_CONFIG = """[genericswitch:%(name)s-hostname]
 device_type = %(device_type)s
@@ -53,9 +47,7 @@ ARISTA_CONFIG_NO_KEY = get_sample_config(
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for NeutronGenericSwitchConfigCharm."""
-    return testing.Context(
-        charm.NeutronGenericSwitchConfigCharm, charm_root=CHARM_ROOT
-    )
+    return testing.Context(charm.NeutronGenericSwitchConfigCharm)
 
 
 @pytest.fixture()

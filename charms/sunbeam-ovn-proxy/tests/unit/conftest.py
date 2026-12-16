@@ -14,23 +14,17 @@
 
 """Shared fixtures for sunbeam-ovn-proxy unit tests."""
 
-from pathlib import (
-    Path,
-)
-
 import charm
 import pytest
 from ops import (
     testing,
 )
 
-CHARM_ROOT = Path(__file__).parents[2]
-
 
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for SunbeamOvnProxyCharm."""
-    return testing.Context(charm.SunbeamOvnProxyCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.SunbeamOvnProxyCharm)
 
 
 @pytest.fixture()

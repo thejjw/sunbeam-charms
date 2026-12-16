@@ -14,9 +14,6 @@
 
 """Shared fixtures for cinder-volume unit tests (ops.testing)."""
 
-from pathlib import (
-    Path,
-)
 from unittest.mock import (
     MagicMock,
 )
@@ -34,8 +31,6 @@ from ops_sunbeam.test_utils_scenario import (
     identity_credentials_relation_complete,
     identity_credentials_secret,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 # ---- relation builders for cinder-volume-specific endpoints ----
 
@@ -103,10 +98,7 @@ def _mock_heavy_externals(monkeypatch):
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for CinderVolumeOperatorCharm."""
-    return testing.Context(
-        charm.CinderVolumeOperatorCharm,
-        charm_root=CHARM_ROOT,
-    )
+    return testing.Context(charm.CinderVolumeOperatorCharm)
 
 
 @pytest.fixture()

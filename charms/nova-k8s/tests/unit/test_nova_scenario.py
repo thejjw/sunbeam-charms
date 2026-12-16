@@ -227,10 +227,7 @@ def _all_relations() -> list:
 @pytest.fixture()
 def ctx():
     """Ctx."""
-    return testing.Context(
-        charm.NovaOperatorCharm,
-        charm_root=CHARM_ROOT,
-    )
+    return testing.Context(charm.NovaOperatorCharm)
 
 
 # ---------------------------------------------------------------------------

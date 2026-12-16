@@ -15,9 +15,6 @@
 """Shared fixtures for cinder-volume-ceph unit tests (ops.testing)."""
 
 import json
-from pathlib import (
-    Path,
-)
 from unittest.mock import (
     MagicMock,
 )
@@ -30,8 +27,6 @@ from ops import (
 from ops_sunbeam.test_utils_scenario import (
     peer_relation,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 # ---- relation builders for cinder-volume-ceph-specific endpoints ----
 
@@ -124,10 +119,7 @@ def mock_snap(monkeypatch):
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for CinderVolumeCephOperatorCharm."""
-    return testing.Context(
-        charm.CinderVolumeCephOperatorCharm,
-        charm_root=CHARM_ROOT,
-    )
+    return testing.Context(charm.CinderVolumeCephOperatorCharm)
 
 
 @pytest.fixture()

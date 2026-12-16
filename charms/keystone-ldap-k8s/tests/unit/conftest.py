@@ -14,10 +14,6 @@
 
 """Shared fixtures for keystone-ldap-k8s unit tests."""
 
-from pathlib import (
-    Path,
-)
-
 import charm
 import pytest
 from ops import (
@@ -27,13 +23,11 @@ from ops_sunbeam.test_utils_scenario import (
     peer_relation,
 )
 
-CHARM_ROOT = Path(__file__).parents[2]
-
 
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for KeystoneLDAPK8SCharm."""
-    return testing.Context(charm.KeystoneLDAPK8SCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.KeystoneLDAPK8SCharm)
 
 
 @pytest.fixture()

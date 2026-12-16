@@ -14,9 +14,6 @@
 
 """Shared fixtures for keystone-k8s unit tests."""
 
-from pathlib import (
-    Path,
-)
 from unittest.mock import (
     MagicMock,
 )
@@ -34,8 +31,6 @@ from ops_sunbeam.test_utils_scenario import (
     ingress_public_relation_complete,
     peer_relation,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 
 def _keystone_manager_mock():
@@ -90,7 +85,7 @@ def _mock_keystone_internals(monkeypatch):
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for KeystoneOperatorCharm."""
-    return testing.Context(charm.KeystoneOperatorCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.KeystoneOperatorCharm)
 
 
 @pytest.fixture()

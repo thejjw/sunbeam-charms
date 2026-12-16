@@ -14,17 +14,11 @@
 
 """Shared fixtures for neutron-baremetal-switch-config-k8s unit tests."""
 
-from pathlib import (
-    Path,
-)
-
 import charm
 import pytest
 from ops import (
     testing,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 _SAMPLE_CONFIG = """driver = netconf-openconfig
 device_params = name:nexus
@@ -41,9 +35,7 @@ KEY_LINE = "key_filename = /etc/neutron/sshkeys/nexus-sshkey"
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for NeutronBaremetalSwitchConfigCharm."""
-    return testing.Context(
-        charm.NeutronBaremetalSwitchConfigCharm, charm_root=CHARM_ROOT
-    )
+    return testing.Context(charm.NeutronBaremetalSwitchConfigCharm)
 
 
 @pytest.fixture()

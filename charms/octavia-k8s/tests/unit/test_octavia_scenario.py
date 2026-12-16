@@ -2851,9 +2851,7 @@ class TestPodRestartAfterAnnotationPatch:
         """
 
         def _ctx():
-            return testing.Context(
-                charm.OctaviaOperatorCharm, charm_root=CHARM_ROOT
-            )
+            return testing.Context(charm.OctaviaOperatorCharm)
 
         mock_client = mock.MagicMock()
         mock_sts = mock.MagicMock()

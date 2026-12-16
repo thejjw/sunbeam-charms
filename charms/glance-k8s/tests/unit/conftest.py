@@ -14,10 +14,6 @@
 
 """Shared fixtures for glance-k8s unit tests."""
 
-from pathlib import (
-    Path,
-)
-
 import charm
 import pytest
 from ops import (
@@ -36,8 +32,6 @@ from ops_sunbeam.test_utils_scenario import (
     peer_relation,
 )
 
-CHARM_ROOT = Path(__file__).parents[2]
-
 
 @pytest.fixture(autouse=True)
 def _cleanup_db_events():
@@ -49,7 +43,7 @@ def _cleanup_db_events():
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for GlanceOperatorCharm."""
-    return testing.Context(charm.GlanceOperatorCharm, charm_root=CHARM_ROOT)
+    return testing.Context(charm.GlanceOperatorCharm)
 
 
 @pytest.fixture()

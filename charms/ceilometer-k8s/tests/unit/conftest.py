@@ -14,10 +14,6 @@
 
 """Shared fixtures for ceilometer-k8s unit tests."""
 
-from pathlib import (
-    Path,
-)
-
 import charm
 import pytest
 from ops import (
@@ -30,8 +26,6 @@ from ops_sunbeam.test_utils_scenario import (
     k8s_container,
     peer_relation,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
 
 
 def gnocchi_db_relation_complete(
@@ -76,9 +70,7 @@ def _cleanup_gnocchi_events():
 @pytest.fixture()
 def ctx():
     """Create a testing.Context for CeilometerOperatorCharm."""
-    return testing.Context(
-        charm.CeilometerOperatorCharm, charm_root=CHARM_ROOT
-    )
+    return testing.Context(charm.CeilometerOperatorCharm)
 
 
 @pytest.fixture()
