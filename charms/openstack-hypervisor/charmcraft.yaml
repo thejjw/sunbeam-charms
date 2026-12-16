@@ -304,6 +304,7 @@ requires:
 provides:
   cos-agent:
     interface: cos_agent
+    limit: 1
   encrypted-device:
     interface: encrypted-device
     limit: 1
