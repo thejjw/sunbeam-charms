@@ -17,6 +17,7 @@
 """Scenario (ops.testing state-transition) tests for neutron-generic-switch-config-k8s."""
 
 from ops import (
+    CharmMeta,
     testing,
 )
 
@@ -257,3 +258,11 @@ class TestDuplicateSections:
         )
         state_out = ctx.run(ctx.on.config_changed(), state_in)
         assert isinstance(state_out.unit_status, testing.BlockedStatus)
+
+
+def test_single_consumer(ctx):
+    """Juju must reject a second application before the charm handles it."""
+    meta = CharmMeta.from_yaml(
+        (ctx.charm_root / "charmcraft.yaml").read_text()
+    )
+    assert meta.provides["switch-config"].limit == 1

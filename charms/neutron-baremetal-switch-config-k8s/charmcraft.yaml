@@ -39,6 +39,7 @@ requires:
 provides:
   switch-config:
     interface: switch-config
+    limit: 1
 
 parts:
   update-certificates:
