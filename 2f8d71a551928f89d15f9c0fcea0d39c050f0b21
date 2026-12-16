@@ -16,6 +16,23 @@
       "message": "LGTM\n\nRelated fix https://review.opendev.org/c/openstack/sunbeam-charms/+/1020852",
       "revId": "2f8d71a551928f89d15f9c0fcea0d39c050f0b21",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "df801aac_782bbf80",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38595
+      },
+      "writtenOn": "2026-12-16T16:20:27Z",
+      "side": 1,
+      "message": "LGTM also please backport too.",
+      "revId": "2f8d71a551928f89d15f9c0fcea0d39c050f0b21",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
