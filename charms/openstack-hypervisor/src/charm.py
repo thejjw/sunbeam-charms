@@ -77,6 +77,7 @@ from ops.charm import (
     ActionEvent,
 )
 from utils import (
+    ActionResultTooLargeError,
     get_local_ip_by_default_route,
 )
 
@@ -496,7 +497,11 @@ class HypervisorOperatorCharm(sunbeam_charm.OSBaseOperatorCharm):
             return
 
         # cli returns a json dict with keys "nics" and "candidate"
-        event.set_results({"result": stdout})
+        try:
+            event.set_results(utils.compress_large_json(stdout))
+        except (ValueError, ActionResultTooLargeError) as e:
+            event.fail(str(e))
+            return
 
     def _list_gpus_action(self, event: ActionEvent):
         """Run list_gpus action."""
