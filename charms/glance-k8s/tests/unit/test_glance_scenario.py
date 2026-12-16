@@ -32,6 +32,7 @@ from ops_sunbeam.test_utils_scenario import (
     assert_container_disconnect_causes_waiting_or_blocked,
     assert_relation_broken_causes_blocked_or_waiting,
     assert_unit_status,
+    cleanup_database_requires_events,
     k8s_api_container,
     mandatory_relations_from_charmcraft,
 )
@@ -393,3 +394,22 @@ class TestCORSOriginRelation:
             "/etc/glance/glance-api.conf",
             ["[cors]"],
         )
+
+
+def test_identity_loss(ctx, complete_state):
+    """Check service state immediately after identity-service removal."""
+    state = ctx.run(ctx.on.config_changed(), complete_state)
+    cleanup_database_requires_events()
+    assert state.unit_status.name == "active"
+    assert (
+        state.get_container("glance-api").service_statuses["wsgi-glance-api"]
+        == testing.pebble.ServiceStatus.ACTIVE
+    )
+
+    (relation,) = state.get_relations("identity-service")
+    out = ctx.run(ctx.on.relation_broken(relation), state)
+    assert out.unit_status.name == "blocked"
+    assert (
+        out.get_container("glance-api").service_statuses["wsgi-glance-api"]
+        == testing.pebble.ServiceStatus.INACTIVE
+    )

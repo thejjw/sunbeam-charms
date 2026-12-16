@@ -460,6 +460,7 @@ class GlanceOperatorCharm(sunbeam_charm.OSBaseOperatorAPICharm):
         not_ready_relations = self.get_mandatory_relations_not_ready(event)
         if not_ready_relations:
             logger.debug("Deferring configuration, charm relations not ready")
+            self.stop_services(not_ready_relations)
             return
 
         if self.has_ceph_relation():
