@@ -16,6 +16,23 @@
       "message": "Ensure this option is deprecated instead of removed in stable/2026.1 and below",
       "revId": "c655143b86d5f124844367170dfb45390fc7f3ba",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ca8cb731_ed4280ce",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38595
+      },
+      "writtenOn": "2026-12-16T13:33:02Z",
+      "side": 1,
+      "message": "LGTM",
+      "revId": "c655143b86d5f124844367170dfb45390fc7f3ba",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
