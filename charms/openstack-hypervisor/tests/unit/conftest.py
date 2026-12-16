@@ -109,6 +109,9 @@ def _mock_heavy_externals(monkeypatch):
     monkeypatch.setattr(charm, "socket", mock_socket)
 
     # subprocess
+    monkeypatch.setattr(
+        charm.utils, "get_systemd_unit_status", lambda name: None
+    )
     mock_subprocess = MagicMock()
     monkeypatch.setattr(charm, "subprocess", mock_subprocess)
 
