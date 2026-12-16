@@ -42,10 +42,20 @@ Findings
 from pathlib import (
     Path,
 )
+from types import (
+    SimpleNamespace,
+)
 
+import charm
 import pytest
 from ops import (
     testing,
+)
+from ops_sunbeam.core import (
+    OPSCharmContexts,
+)
+from ops_sunbeam.test_properties import (
+    ScenarioProperties,
 )
 from ops_sunbeam.test_utils_scenario import (
     amqp_relation_complete,
@@ -269,4 +279,29 @@ class TestRelationBrokenBlocksOrWaits:
         """Charm should block/wait when a mandatory relation is broken."""
         assert_relation_broken_causes_blocked_or_waiting(
             ctx, complete_state, relation_endpoint
+        )
+
+
+class TestScenarioProperties(ScenarioProperties):
+    """Check openstack-hypervisor across repeated Scenario events."""
+
+    endpoint = "amqp"
+
+    def observe(self, state):
+        """Check the settings delivered to the workload snap."""
+        snap = charm.snap.SnapCache()["openstack-hypervisor"]
+        settings = snap.set.call_args.args[0]
+        assert "rabbitmq.url" in settings
+        return settings, state.workload_version, state.unit_status
+
+    @pytest.fixture(autouse=True)
+    def _certificates(self, monkeypatch):
+        """Supply OVN certificates while exercising AMQP independently."""
+        monkeypatch.setattr(
+            OPSCharmContexts,
+            "certificates",
+            SimpleNamespace(
+                key="key", cert="cert", ca_with_chain="ca", ca_cert="ca"
+            ),
+            raising=False,
         )

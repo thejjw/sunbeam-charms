@@ -16,12 +16,19 @@
 
 """Scenario (ops.testing state-transition) tests for designate-bind-k8s."""
 
+from dataclasses import (
+    replace,
+)
 from unittest.mock import (
     patch,
 )
 
+import pytest
 from ops import (
     testing,
+)
+from ops_sunbeam.test_properties import (
+    ProviderConsistency,
 )
 from ops_sunbeam.test_utils_scenario import (
     assert_config_file_contains,
@@ -145,16 +152,17 @@ class TestBlockedWithoutContainer:
         ), f"Expected blocked/waiting, got {state_out.unit_status}"
 
 
+FAKE_FQDN = "bind-0.bind-endpoints.openstack.svc.cluster.local"
+
+
 class TestPerUnitHostPublication:
     """Headless hostname publication on dns-backend relation."""
-
-    FAKE_FQDN = "bind-0.bind-endpoints.openstack.svc.cluster.local"
 
     def test_leader_publishes_unit_host(
         self, ctx, complete_state_with_dns_backend
     ):
         """Leader unit publishes headless hostname."""
-        with patch("socket.getfqdn", return_value=self.FAKE_FQDN):
+        with patch("socket.getfqdn", return_value=FAKE_FQDN):
             state_out = ctx.run(
                 ctx.on.config_changed(),
                 complete_state_with_dns_backend,
@@ -164,7 +172,7 @@ class TestPerUnitHostPublication:
             r for r in state_out.relations if r.endpoint == "dns-backend"
         )
 
-        assert relation.local_unit_data["host"] == self.FAKE_FQDN
+        assert relation.local_unit_data["host"] == FAKE_FQDN
 
     def test_non_leader_publishes_unit_host(
         self, ctx, non_leader_state_with_dns_backend
@@ -176,7 +184,7 @@ class TestPerUnitHostPublication:
             if r.endpoint == "dns-backend"
         )
 
-        with patch("socket.getfqdn", return_value=self.FAKE_FQDN):
+        with patch("socket.getfqdn", return_value=FAKE_FQDN):
             state_out = ctx.run(
                 ctx.on.relation_changed(relation),
                 non_leader_state_with_dns_backend,
@@ -186,4 +194,29 @@ class TestPerUnitHostPublication:
             r for r in state_out.relations if r.endpoint == "dns-backend"
         )
 
-        assert out_relation.local_unit_data["host"] == self.FAKE_FQDN
+        assert out_relation.local_unit_data["host"] == FAKE_FQDN
+
+
+class TestScenarioProperties(ProviderConsistency):
+    """Check designate-bind-k8s across repeated Scenario events."""
+
+    endpoint = "dns-backend"
+
+    @pytest.fixture()
+    def provider_state(self, complete_state_with_dns_backend):
+        """Give the DNS service and its unit distinct addresses."""
+        network = testing.Network(
+            self.endpoint, ingress_addresses=["192.0.2.23"]
+        )
+        with patch("socket.getfqdn", return_value=FAKE_FQDN):
+            yield replace(complete_state_with_dns_backend, networks=[network])
+
+    def publication(self, state):
+        """Designate receives both the service address and the unit hostname."""
+        (relation,) = state.get_relations(self.endpoint)
+        assert relation.local_app_data["host"] == "192.0.2.23"
+        assert relation.local_unit_data["host"] == FAKE_FQDN
+        return (
+            relation.local_app_data["host"],
+            relation.local_unit_data["host"],
+        )

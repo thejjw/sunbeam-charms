@@ -25,6 +25,9 @@ import pytest
 from ops import (
     testing,
 )
+from ops_sunbeam.test_properties import (
+    ScenarioProperties,
+)
 from ops_sunbeam.test_utils_scenario import (
     assert_config_file_contains,
     assert_config_file_exists,
@@ -393,3 +396,7 @@ class TestCORSOriginRelation:
             "/etc/glance/glance-api.conf",
             ["[cors]"],
         )
+
+
+class TestScenarioProperties(ScenarioProperties):
+    """Exercise repeated configuration and database availability."""

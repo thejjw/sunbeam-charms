@@ -37,6 +37,9 @@ from ops import (
 from ops.model import (
     ModelError,
 )
+from ops_sunbeam.test_properties import (
+    ScenarioProperties,
+)
 from ops_sunbeam.test_utils_scenario import (
     assert_config_file_contains,
     assert_config_file_exists,
@@ -427,3 +430,7 @@ class TestRpcCacheRefresh:
         )
         with pytest.raises(testing.ActionFailed):
             ctx.run(ctx.on.action("rpc-cache-refresh"), state_in)
+
+
+class TestScenarioProperties(ScenarioProperties):
+    """Check cinder-k8s across repeated Scenario events."""

@@ -24,6 +24,9 @@ import pytest
 from ops import (
     testing,
 )
+from ops_sunbeam.test_properties import (
+    ScenarioProperties,
+)
 from ops_sunbeam.test_utils_scenario import (
     assert_config_file_exists,
     assert_container_disconnect_causes_waiting_or_blocked,
@@ -225,3 +228,7 @@ class TestS3Backend:
         state_out = ctx.run(ctx.on.config_changed(), state_no_storage_backend)
         assert isinstance(state_out.unit_status, testing.BlockedStatus)
         assert "s3-credentials or ceph" in state_out.unit_status.message
+
+
+class TestScenarioProperties(ScenarioProperties):
+    """Check gnocchi-k8s across repeated Scenario events."""

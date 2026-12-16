@@ -26,6 +26,9 @@ import pytest
 from ops import (
     testing,
 )
+from ops_sunbeam.test_properties import (
+    ScenarioProperties,
+)
 from ops_sunbeam.test_utils_scenario import (
     assert_config_file_exists,
     assert_container_disconnect_causes_waiting_or_blocked,
@@ -361,3 +364,7 @@ class TestDistributedCache:
     def test_distributed_cache_is_optional(self):
         """The relation must never be treated as mandatory."""
         assert "distributed-cache" not in MANDATORY_RELATIONS
+
+
+class TestScenarioProperties(ScenarioProperties):
+    """Exercise repeated configuration and database availability."""

@@ -24,6 +24,9 @@ import pytest
 from ops import (
     testing,
 )
+from ops_sunbeam.test_properties import (
+    ScenarioProperties,
+)
 from ops_sunbeam.test_utils_scenario import (
     amqp_relation_complete,
     assert_relation_broken_causes_blocked_or_waiting,
@@ -152,3 +155,19 @@ class TestRelationBrokenBlocksOrWaits:
         assert_relation_broken_causes_blocked_or_waiting(
             ctx, complete_state, relation_endpoint
         )
+
+
+class TestScenarioProperties(ScenarioProperties):
+    """Check manila-data across repeated Scenario events."""
+
+    @pytest.fixture(autouse=True)
+    def _workload(self, _mock_heavy_externals):
+        """Observe the snap used by the charm."""
+        self.snap = _mock_heavy_externals
+
+    def observe(self, state):
+        """Check the settings delivered to the workload snap."""
+        snap = self.snap
+        settings = snap.set.call_args.args[0]
+        assert "database.url" in settings
+        return settings, state.workload_version, state.unit_status

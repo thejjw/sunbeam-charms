@@ -31,6 +31,9 @@ from ops import pebble as ops_pebble
 from ops import (
     testing,
 )
+from ops_sunbeam.test_properties import (
+    ScenarioProperties,
+)
 from ops_sunbeam.test_utils_scenario import (
     amqp_relation_complete,
     assert_config_file_contains,
@@ -671,3 +674,18 @@ class TestRpcCacheRefresh:
         )
         with pytest.raises(testing.ActionFailed):
             ctx.run(ctx.on.action("rpc-cache-refresh"), state_in)
+
+
+@pytest.fixture()
+def complete_state():
+    """Nova API and its databases, placement and compute service."""
+    return testing.State(
+        leader=True,
+        relations=_all_relations() + [_nova_service_relation()],
+        containers=_all_containers(),
+        secrets=_all_secrets(),
+    )
+
+
+class TestScenarioProperties(ScenarioProperties):
+    """Check nova-k8s across repeated Scenario events."""

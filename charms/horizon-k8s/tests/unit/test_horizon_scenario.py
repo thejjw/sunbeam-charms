@@ -24,6 +24,9 @@ import pytest
 from ops import (
     testing,
 )
+from ops_sunbeam.test_properties import (
+    ScenarioProperties,
+)
 from ops_sunbeam.test_utils_scenario import (
     assert_config_file_contains,
     assert_config_file_exists,
@@ -237,3 +240,7 @@ class TestCORSOriginRelation:
         origin = out_relation.local_app_data.get("origin")
         assert origin is not None
         assert origin.startswith("http")
+
+
+class TestScenarioProperties(ScenarioProperties):
+    """Check horizon-k8s across repeated Scenario events."""

@@ -26,6 +26,9 @@ import pytest
 from ops import (
     testing,
 )
+from ops_sunbeam.test_properties import (
+    ScenarioProperties,
+)
 from ops_sunbeam.test_utils_scenario import (
     assert_unit_status,
 )
@@ -251,3 +254,26 @@ class TestSamlChangedEvent:
         # Library logs "No requirer relation data available" and returns
         # without emitting changed event, so charm doesn't update status.
         assert state_out.unit_status == testing.UnknownStatus()
+
+
+class TestScenarioProperties(ScenarioProperties):
+    """Check keystone-saml-k8s across repeated Scenario events."""
+
+    endpoint = "keystone-saml"
+
+    @pytest.fixture()
+    def complete_state(self):
+        """Provide Keystone URLs and a reachable identity provider."""
+        with _mock_requests_get():
+            yield testing.State(
+                leader=True,
+                config=VALID_CONFIG,
+                relations=[keystone_saml_relation(SP_URLS)],
+            )
+
+    def observe(self, state):
+        """Compare the published identity provider metadata."""
+        data = state.get_relations(self.endpoint)[0].local_app_data
+        assert data["name"] == VALID_CONFIG["name"]
+        assert data["metadata"]
+        return data

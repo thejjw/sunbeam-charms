@@ -19,8 +19,12 @@
 import base64
 import json
 
+import pytest
 from ops import (
     testing,
+)
+from ops_sunbeam.test_properties import (
+    ProviderConsistency,
 )
 from ops_sunbeam.test_utils_scenario import (
     assert_unit_status,
@@ -149,3 +153,32 @@ class TestDomainConfigRelation:
         contents = base64.b64decode(app_data["config-contents"]).decode()
         assert "[ldap]" in contents
         assert "[identity]" in contents
+
+
+class TestScenarioProperties(ProviderConsistency):
+    """Check keystone-ldap-k8s across repeated Scenario events."""
+
+    endpoint = "domain-config"
+
+    @pytest.fixture()
+    def complete_state(self, base_state, domain_config_relation):
+        """Supply a configured LDAP domain and a Keystone consumer."""
+        return testing.State(
+            leader=True,
+            relations=[*base_state.relations, domain_config_relation],
+            config={
+                "domain-name": "userdomain",
+                "ldap-config-flags": LDAP_CONFIG_FLAGS,
+            },
+        )
+
+    def observe(self, state):
+        """Preserve the domain details published to Keystone."""
+        data = state.get_relations(self.endpoint)[0].local_app_data
+        assert data["domain-name"] == "userdomain"
+        contents = base64.b64decode(
+            data["config-contents"], validate=True
+        ).decode()
+        assert "url = ldap://10.1.176.184" in contents
+        assert "driver = ldap" in contents
+        return data

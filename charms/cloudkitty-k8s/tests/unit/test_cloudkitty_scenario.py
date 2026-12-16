@@ -28,6 +28,9 @@ import pytest
 from ops import (
     testing,
 )
+from ops_sunbeam.test_properties import (
+    ScenarioProperties,
+)
 from ops_sunbeam.test_utils_scenario import (
     assert_config_file_contains,
     assert_config_file_exists,
@@ -221,3 +224,7 @@ class TestWSGISiteHandling:
         assert commands.index(
             ["a2dissite", "cloudkitty-api"]
         ) < commands.index(["a2ensite", "wsgi-cloudkitty"])
+
+
+class TestScenarioProperties(ScenarioProperties):
+    """Check cloudkitty-k8s across repeated Scenario events."""

@@ -23,6 +23,9 @@ storage-backend (provides, but marked mandatory by the charm class).
 
 import base64
 import json
+from dataclasses import (
+    replace,
+)
 from pathlib import (
     Path,
 )
@@ -34,6 +37,9 @@ import charm
 import pytest
 from ops import (
     testing,
+)
+from ops_sunbeam.test_properties import (
+    ScenarioProperties,
 )
 from ops_sunbeam.test_utils_scenario import (
     amqp_relation_complete,
@@ -478,3 +484,26 @@ class TestRpcCacheRefresh:
         )
         with pytest.raises(testing.ActionFailed):
             ctx.run(ctx.on.action("rpc-cache-refresh"), complete_state)
+
+
+class TestScenarioProperties(ScenarioProperties):
+    """Exercise repeated configuration and cinder-volume availability."""
+
+    endpoint = "cinder-volume"
+
+    def initial_state(self, state):
+        """Start with a bootstrapped unit and one backend."""
+        driver = cinder_volume_relation("cinder-volume-ceph-slow", "ceph.slow")
+        return replace(
+            state,
+            relations=[*state.relations, driver],
+            stored_states=[_charm_stored_state()],
+        )
+
+    def observe(self, state):
+        """The unit must continue to track the selected backend."""
+        stored = state.get_stored_state(
+            "_state", owner_path="CinderVolumeOperatorCharm"
+        )
+        assert stored.content["backends"] == ["ceph.slow"]
+        return stored.content["backends"]

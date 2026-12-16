@@ -77,6 +77,7 @@ def _mock_heavy_externals(monkeypatch):
     monkeypatch.setattr(
         charm.ManilaDataOperatorCharm, "_import_snap", lambda self: mock_snap
     )
+    return manila_data_snap
 
 
 @pytest.fixture()

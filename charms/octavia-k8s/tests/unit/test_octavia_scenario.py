@@ -28,6 +28,9 @@ import pytest
 from ops import (
     testing,
 )
+from ops_sunbeam.test_properties import (
+    ScenarioProperties,
+)
 from ops_sunbeam.test_utils_scenario import (
     assert_config_file_contains,
     assert_config_file_exists,
@@ -3805,3 +3808,7 @@ class TestUpgradeCharm:
         ):
             state_out = ctx.run(ctx.on.upgrade_charm(), state_in)
         assert state_out.unit_status == testing.ActiveStatus("")
+
+
+class TestScenarioProperties(ScenarioProperties):
+    """Check octavia-k8s across repeated Scenario events."""

@@ -365,3 +365,34 @@ class ScenarioProperties(ReconciliationStability):
             unit.assert_unavailable()
         unit.connect()
         self.active(unit.state)
+
+
+class ProviderConsistency(ReconciliationStability):
+    """Republish equivalent data to each new consumer of an unchanged provider."""
+
+    endpoint: str
+
+    @pytest.fixture()
+    def provider_state(self, complete_state: testing.State) -> testing.State:
+        """Include a consumer relation as the template for new connections."""
+        return complete_state
+
+    def publication(self, state: testing.State) -> object:
+        """Validate and return the consumer-visible part of the state."""
+        return self.observe(state)
+
+    @pytest.mark.parametrize("gaps", [[0, 2], [2, 0]])
+    def test_consumer_reconnects(
+        self, ctx: Context, provider_state: testing.State, gaps: Sequence[int]
+    ) -> None:
+        """A new consumer must not need a subsequent config change to get data."""
+        unit = self.unit(ctx, provider_state, self.endpoint)
+        unit.reconcile()
+        unit.connect()
+        expected = self.publication(unit.state)
+        for repeats in gaps:
+            unit.disconnect()
+            for _ in range(repeats):
+                unit.reconcile()
+            unit.connect()
+            assert self.publication(unit.state) == expected

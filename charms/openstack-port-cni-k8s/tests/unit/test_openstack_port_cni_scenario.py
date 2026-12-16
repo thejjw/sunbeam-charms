@@ -15,15 +15,16 @@ Path setup and autouse mock fixtures live in conftest.py.
 
 import dataclasses
 import unittest.mock as mock
-from pathlib import (
-    Path,
-)
 
+import pytest
 from ops import (
     testing,
 )
 from ops.manifests import (
     ManifestClientError,
+)
+from ops_sunbeam.test_properties import (
+    ScenarioProperties,
 )
 from ops_sunbeam.test_utils_scenario import (
     assert_relation_broken_causes_blocked_or_waiting,
@@ -32,9 +33,6 @@ from ops_sunbeam.test_utils_scenario import (
     peer_relation,
     tracing_relation_complete,
 )
-
-CHARM_ROOT = Path(__file__).parents[2]
-
 
 # ---------------------------------------------------------------------------
 # TestAllRelations
@@ -236,3 +234,24 @@ class TestPodRestart:
             if s.owner_path == "OpenstackPortCniCharm" and s.name == "_state"
         )
         assert state.content.get("unit_bootstrapped") is True
+
+
+class TestScenarioProperties(ScenarioProperties):
+    """Check openstack-port-cni-k8s across repeated Scenario events."""
+
+    endpoint = "identity-credentials"
+
+    @pytest.fixture(autouse=True)
+    def _client(self, mock_k8s):
+        self.client = mock_k8s
+
+    def observe(self, state):
+        """Keep the rendered OpenStack credentials stable."""
+        secrets = [
+            call.args[0].data
+            for call in self.client.apply.call_args_list
+            if call.args[0].kind == "Secret"
+        ]
+        self.client.apply.reset_mock()
+        assert secrets and secrets[-1]["OS_PROJECT_ID"]
+        return secrets[-1], state.unit_status

@@ -27,6 +27,9 @@ import pytest
 from ops import (
     testing,
 )
+from ops_sunbeam.test_properties import (
+    ScenarioProperties,
+)
 from ops_sunbeam.test_utils_scenario import (
     assert_config_file_contains,
     assert_config_file_exists,
@@ -247,3 +250,7 @@ class TestPoolsYamlMultiTarget:
             "/etc/designate/pools.yaml",
             ["bind-2.bind-endpoints.openstack.svc.cluster.local"],
         )
+
+
+class TestScenarioProperties(ScenarioProperties):
+    """Check designate-k8s across repeated Scenario events."""

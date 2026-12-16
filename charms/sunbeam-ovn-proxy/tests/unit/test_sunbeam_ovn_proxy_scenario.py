@@ -16,8 +16,13 @@
 
 """Scenario (ops.testing state-transition) tests for sunbeam-ovn-proxy."""
 
+import dataclasses
+
 from ops import (
     testing,
+)
+from ops_sunbeam.test_properties import (
+    ScenarioProperties,
 )
 from ops_sunbeam.test_utils_scenario import (
     assert_unit_status,
@@ -254,3 +259,22 @@ class TestOvsdbCmsCallbacks:
             ctx.on.relation_departed(ovsdb_cms_with_data), state_with_data
         )
         assert state_out.unit_status == testing.ActiveStatus("")
+
+
+class TestScenarioProperties(ScenarioProperties):
+    """Check sunbeam-ovn-proxy across repeated Scenario events."""
+
+    endpoint = "ovsdb"
+
+    def initial_state(self, state):
+        """Attach an OVN consumer."""
+        consumer = testing.Relation("ovsdb-cms", interface="ovsdb-cms")
+        return dataclasses.replace(
+            state, relations=[*state.relations, consumer]
+        )
+
+    def observe(self, state):
+        """Compare the database connections forwarded to the consumer."""
+        data = state.get_relations("ovsdb-cms")[0].local_app_data
+        assert data["db_nb_connection_strs"] and data["db_sb_connection_strs"]
+        return data
