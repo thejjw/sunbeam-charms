@@ -22,6 +22,7 @@ from pathlib import (
 
 import pytest
 from ops import (
+    CharmMeta,
     testing,
 )
 from ops_sunbeam.test_utils_scenario import (
@@ -274,3 +275,11 @@ class TestRelationBrokenBlocksOrWaits:
         assert_relation_broken_causes_blocked_or_waiting(
             ctx, complete_state, relation_endpoint
         )
+
+
+def test_single_consumer(ctx):
+    """Juju must reject a second application before the charm handles it."""
+    meta = CharmMeta.from_yaml(
+        (ctx.charm_root / "charmcraft.yaml").read_text()
+    )
+    assert meta.provides["manila"].limit == 1

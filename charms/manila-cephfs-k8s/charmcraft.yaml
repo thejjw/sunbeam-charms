@@ -65,6 +65,7 @@ requires:
 provides:
   manila:
     interface: manila-backend
+    limit: 1
 
 parts:
   update-certificates:
