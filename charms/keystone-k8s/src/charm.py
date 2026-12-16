@@ -2899,8 +2899,10 @@ export OS_AUTH_VERSION=3
         """
         logger.debug("Received an ingress_changed event")
         self.configure_charm(event)
-        if self.bootstrapped() and self._is_keystone_service_ready():
-            self.keystone_manager.update_service_catalog_for_keystone()
+        if not self.bootstrapped() or not self._is_keystone_service_ready():
+            return
+
+        self.keystone_manager.update_service_catalog_for_keystone()
 
         if self.can_service_requests():
             self.check_outstanding_identity_service_requests(force=True)

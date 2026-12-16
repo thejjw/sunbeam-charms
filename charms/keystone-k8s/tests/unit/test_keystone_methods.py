@@ -619,6 +619,62 @@ class TestIngressChanged:
 
         km.update_service_catalog_for_keystone.assert_not_called()
 
+    @pytest.mark.parametrize("route", ["ingress-public", "ingress-internal"])
+    @pytest.mark.parametrize(
+        "endpoint", ["identity-service", "identity-credentials"]
+    )
+    def test_ingress_during_scale_down(
+        self, ctx, complete_state, route, endpoint
+    ):
+        """Do not refresh existing clients while Keystone is unavailable."""
+        client = (
+            _identity_service_relation()
+            if endpoint == "identity-service"
+            else testing.Relation(
+                endpoint,
+                remote_app_name="nova",
+                remote_app_data={"username": "nova"},
+            )
+        )
+        state = _bootstrap(
+            ctx,
+            dataclasses.replace(
+                complete_state, relations=[*complete_state.relations, client]
+            ),
+        )
+        assert state.unit_status.name == "active"
+        km = charm.manager.KeystoneManager.return_value
+        km.update_service_catalog_for_keystone.reset_mock()
+        km.ksclient.show_domain.reset_mock()
+        km.ksclient.show_domain.side_effect = (
+            keystoneauth1.exceptions.ConnectFailure(
+                "Local Keystone API is down"
+            )
+        )
+
+        (ingress,) = state.get_relations(route)
+        changed = dataclasses.replace(
+            ingress,
+            remote_app_data={
+                "ingress": json.dumps({"url": "https://new.example/keystone"})
+            },
+        )
+        container = dataclasses.replace(
+            state.get_container("keystone"), can_connect=False
+        )
+        state = dataclasses.replace(
+            state,
+            containers=[container],
+            relations=[
+                changed if r.id == ingress.id else r for r in state.relations
+            ],
+        )
+        fresh = _new_ctx()
+        out = fresh.run(fresh.on.relation_changed(changed), state)
+        assert out.unit_status.name == "waiting"
+        km.update_service_catalog_for_keystone.assert_not_called()
+        km.ksclient.show_domain.assert_not_called()
+
 
 # ---------------------------------------------------------------------------
 # Action tests
