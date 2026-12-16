@@ -624,6 +624,7 @@ class TempestUserIdentityRelationHandler(sunbeam_rhandlers.RelationHandler):
         logger.info("%s", json.dumps(response, indent=4))
         self._process_list_endpoint_response(response)
         self._process_setup_tempest_resource_response(response)
+        self.set_status(self.status)
         self.callback_f(event)
 
     def _on_provider_goneaway(self, event) -> None:

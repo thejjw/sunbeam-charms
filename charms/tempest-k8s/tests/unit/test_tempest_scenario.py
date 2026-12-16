@@ -17,6 +17,7 @@
 """Scenario (ops.testing state-transition) tests for tempest-k8s."""
 
 import dataclasses
+import json
 import sys
 from pathlib import (
     Path,
@@ -46,6 +47,7 @@ if str(_tests_unit) not in sys.path:
     sys.path.insert(0, str(_tests_unit))
 
 from conftest import (  # noqa: E402
+    identity_ops_relation,
     tempest_container,
 )
 
@@ -222,3 +224,53 @@ class TestRelationBrokenBlocksOrWaits:
         assert_relation_broken_causes_blocked_or_waiting(
             ctx, complete_state, relation_endpoint
         )
+
+
+def test_replacement_identity_response_restores_active(ctx, complete_state):
+    """Publish readiness in the hook that completes the replacement request."""
+    state = ctx.run(ctx.on.config_changed(), complete_state)
+    assert state.unit_status.name == "active"
+    (old,) = state.get_relations("identity-ops")
+    state = ctx.run(ctx.on.relation_broken(old), state)
+    assert state.unit_status.name in {"blocked", "waiting"}
+
+    relation = identity_ops_relation()
+    state = dataclasses.replace(
+        state,
+        relations=[r for r in state.relations if r.id != old.id] + [relation],
+    )
+    state = ctx.run(ctx.on.relation_created(relation), state)
+    state = ctx.run(
+        ctx.on.relation_joined(state.get_relation(relation)), state
+    )
+    current = state.get_relation(relation)
+    request = json.loads(current.local_app_data["request"])
+    results = {
+        "create_domain": {"id": "new-domain"},
+        "list_endpoint": [{"url": "http://keystone.example/v3"}],
+    }
+    response = {
+        "id": request["id"],
+        "tag": request["tag"],
+        "ops": [
+            {
+                "name": op["name"],
+                "return-code": 0,
+                "value": results.get(op["name"]),
+            }
+            for op in request["ops"]
+        ],
+    }
+    ready = dataclasses.replace(
+        current, remote_app_data={"response": json.dumps(response)}
+    )
+    state = dataclasses.replace(
+        state,
+        relations=[ready if r.id == ready.id else r for r in state.relations],
+    )
+    out = ctx.run(ctx.on.relation_changed(ready), state)
+    assert out.unit_status.name == "active"
+    assert (
+        out.get_container("tempest").service_statuses["tempest"]
+        == testing.pebble.ServiceStatus.ACTIVE
+    )
