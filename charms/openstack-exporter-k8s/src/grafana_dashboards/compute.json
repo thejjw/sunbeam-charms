@@ -150,7 +150,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum(openstack_nova_vcpus_used{hostname=~\"$hypervisor.*\"}) / sum(openstack_nova_vcpus_available{hostname=~\"$hypervisor.*\"}) * 100",
+          "expr": "sum(openstack_nova_vcpus_used{hostname=~\"$hypervisor\"}) / sum(openstack_nova_vcpus_available{hostname=~\"$hypervisor\"}) * 100",
           "instant": false,
           "interval": "",
           "legendFormat": "",
@@ -215,7 +215,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum(openstack_nova_memory_used_bytes{hostname=~\"$hypervisor.*\"}) / sum(openstack_nova_memory_available_bytes{hostname=~\"$hypervisor.*\"}) * 100",
+          "expr": "sum(openstack_nova_memory_used_bytes{hostname=~\"$hypervisor\"}) / sum(openstack_nova_memory_available_bytes{hostname=~\"$hypervisor\"}) * 100",
           "instant": false,
           "interval": "",
           "legendFormat": "",
@@ -280,7 +280,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "(${ceph_without_ephemeral} * (((sum(max by (ceph_id) (label_replace(label_join(ceph_cluster_total_used_bytes, \"ceph_id\", \"/\", \"juju_model_uuid\", \"juju_application\"), \"nova_ceph\", \"1\", \"ceph_id\", \"$nova_ceph\") and on(nova_ceph) label_replace(vector(1), \"nova_ceph\", \"1\", \"\", \"\"))) / clamp_min(sum(max by (ceph_id) (label_replace(label_join(ceph_cluster_total_bytes, \"ceph_id\", \"/\", \"juju_model_uuid\", \"juju_application\"), \"nova_ceph\", \"1\", \"ceph_id\", \"$nova_ceph\") and on(nova_ceph) label_replace(vector(1), \"nova_ceph\", \"1\", \"\", \"\"))), 1)) * 100) or vector(0))) + ((1 - ${ceph_without_ephemeral}) * (sum(openstack_nova_local_storage_used_bytes{hostname=~\"$hypervisor.*\"}) / sum(openstack_nova_local_storage_available_bytes{hostname=~\"$hypervisor.*\"}) * 100))",
+          "expr": "(${ceph_without_ephemeral} * (((sum(max by (ceph_id) (label_replace(label_join(ceph_cluster_total_used_bytes, \"ceph_id\", \"/\", \"juju_model_uuid\", \"juju_application\"), \"nova_ceph\", \"1\", \"ceph_id\", \"$nova_ceph\") and on(nova_ceph) label_replace(vector(1), \"nova_ceph\", \"1\", \"\", \"\"))) / clamp_min(sum(max by (ceph_id) (label_replace(label_join(ceph_cluster_total_bytes, \"ceph_id\", \"/\", \"juju_model_uuid\", \"juju_application\"), \"nova_ceph\", \"1\", \"ceph_id\", \"$nova_ceph\") and on(nova_ceph) label_replace(vector(1), \"nova_ceph\", \"1\", \"\", \"\"))), 1)) * 100) or vector(0))) + ((1 - ${ceph_without_ephemeral}) * (sum(openstack_nova_local_storage_used_bytes{hostname=~\"$hypervisor\"}) / sum(openstack_nova_local_storage_available_bytes{hostname=~\"$hypervisor\"}) * 100))",
           "instant": false,
           "interval": "",
           "legendFormat": "",
@@ -337,7 +337,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum(openstack_nova_vcpus_used{hostname=~\"$hypervisor.*\"})",
+          "expr": "sum(openstack_nova_vcpus_used{hostname=~\"$hypervisor\"})",
           "instant": false,
           "interval": "",
           "legendFormat": "",
@@ -394,7 +394,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum(openstack_nova_vcpus_available{hostname=~\"$hypervisor.*\"})",
+          "expr": "sum(openstack_nova_vcpus_available{hostname=~\"$hypervisor\"})",
           "instant": false,
           "interval": "",
           "legendFormat": "",
@@ -451,7 +451,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum(openstack_nova_memory_used_bytes{hostname=~\"$hypervisor.*\"})",
+          "expr": "sum(openstack_nova_memory_used_bytes{hostname=~\"$hypervisor\"})",
           "instant": false,
           "interval": "",
           "legendFormat": "",
@@ -508,7 +508,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum(openstack_nova_memory_available_bytes{hostname=~\"$hypervisor.*\"})",
+          "expr": "sum(openstack_nova_memory_available_bytes{hostname=~\"$hypervisor\"})",
           "instant": false,
           "interval": "",
           "legendFormat": "",
@@ -565,7 +565,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "sum(openstack_nova_local_storage_used_bytes{hostname=~\"$hypervisor.*\"})",
+          "expr": "sum(openstack_nova_local_storage_used_bytes{hostname=~\"$hypervisor\"})",
           "instant": false,
           "interval": "",
           "legendFormat": "",
@@ -622,7 +622,7 @@
       "pluginVersion": "9.2.1",
       "targets": [
         {
-          "expr": "(${ceph_without_ephemeral} * (sum(max by (ceph_id) (label_replace(label_join(ceph_cluster_total_bytes, \"ceph_id\", \"/\", \"juju_model_uuid\", \"juju_application\"), \"nova_ceph\", \"1\", \"ceph_id\", \"$nova_ceph\") and on(nova_ceph) label_replace(vector(1), \"nova_ceph\", \"1\", \"\", \"\"))) or vector(0))) + ((1 - ${ceph_without_ephemeral}) * sum(openstack_nova_local_storage_available_bytes{hostname=~\"$hypervisor.*\"}))",
+          "expr": "(${ceph_without_ephemeral} * (sum(max by (ceph_id) (label_replace(label_join(ceph_cluster_total_bytes, \"ceph_id\", \"/\", \"juju_model_uuid\", \"juju_application\"), \"nova_ceph\", \"1\", \"ceph_id\", \"$nova_ceph\") and on(nova_ceph) label_replace(vector(1), \"nova_ceph\", \"1\", \"\", \"\"))) or vector(0))) + ((1 - ${ceph_without_ephemeral}) * sum(openstack_nova_local_storage_available_bytes{hostname=~\"$hypervisor\"}))",
           "instant": false,
           "interval": "",
           "legendFormat": "",
