@@ -24,6 +24,9 @@ from pathlib import (
 )
 
 import pytest
+from charms.ceilometer_k8s.v0.ceilometer_service import (
+    CeilometerServiceRequires,
+)
 from ops import (
     testing,
 )
@@ -213,6 +216,13 @@ class TestRelationBrokenBlocksOrWaits:
 
 class TestScenarioProperties(ConfigurationChanges, ScenarioProperties):
     """Check ceilometer-k8s across repeated Scenario events."""
+
+    def assert_publication(self, relation, state):
+        """Ceilometer shares telemetry credentials with the consumer."""
+        with self.consumer(
+            relation, state, CeilometerServiceRequires
+        ) as consumer:
+            assert consumer.telemetry_secret
 
     option = "debug"
     values = (True, False, True)

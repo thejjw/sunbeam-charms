@@ -16,6 +16,7 @@
 
 """Scenario (ops.testing state-transition) tests for openstack-exporter-k8s."""
 
+import json
 from pathlib import (
     Path,
 )
@@ -174,6 +175,23 @@ class TestRelationBrokenBlocksOrWaits:
 
 class TestScenarioProperties(ConfigurationChanges, ScenarioProperties):
     """Exercise repeated configuration and identity-ops availability."""
+
+    def assert_publication(self, relation, state):
+        """Publish the exporter scrape target and Grafana dashboards."""
+        data = relation.local_app_data
+        if relation.endpoint == "metrics-endpoint":
+            jobs = json.loads(data["scrape_jobs"])
+            assert any(
+                "*:9180" in config["targets"]
+                for job in jobs
+                for config in job["static_configs"]
+            )
+            assert (
+                json.loads(data["scrape_metadata"])["application"]
+                == self.meta.name
+            )
+        elif relation.endpoint == "grafana-dashboard":
+            assert json.loads(data["dashboards"])["templates"]
 
     option = "region"
     values = ("RegionA1", "RegionZ999")

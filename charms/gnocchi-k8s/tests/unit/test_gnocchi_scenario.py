@@ -21,6 +21,9 @@ from pathlib import (
 )
 
 import pytest
+from charms.gnocchi_k8s.v0.gnocchi_service import (
+    GnocchiServiceRequires,
+)
 from ops import (
     testing,
 )
@@ -232,6 +235,13 @@ class TestS3Backend:
 
 class TestScenarioProperties(ScenarioProperties):
     """Check gnocchi-k8s across repeated Scenario events."""
+
+    def assert_publication(self, relation, state):
+        """The Gnocchi client sees a ready service."""
+        with self.consumer(
+            relation, state, GnocchiServiceRequires
+        ) as consumer:
+            assert consumer.service_ready is True
 
     database_section = "indexer"
     database_option = "url"

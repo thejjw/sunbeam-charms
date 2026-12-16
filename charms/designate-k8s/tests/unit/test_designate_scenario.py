@@ -24,6 +24,9 @@ from pathlib import (
 )
 
 import pytest
+from charms.designate_k8s.v0.designate_service import (
+    DesignateServiceRequires,
+)
 from ops import (
     testing,
 )
@@ -254,5 +257,12 @@ class TestPoolsYamlMultiTarget:
 
 class TestScenarioProperties(ScenarioProperties):
     """Check designate-k8s across repeated Scenario events."""
+
+    def assert_publication(self, relation, state):
+        """The DNS consumer receives a Designate endpoint."""
+        with self.consumer(
+            relation, state, DesignateServiceRequires
+        ) as consumer:
+            assert consumer.endpoint
 
     database_section = "storage:sqlalchemy"

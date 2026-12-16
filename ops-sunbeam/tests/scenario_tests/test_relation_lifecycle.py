@@ -32,6 +32,7 @@ from ops import (
 )
 from ops_sunbeam.test_properties import (
     Metadata,
+    ReadyServiceProvider,
     ReconciliationStability,
     ScenarioProperties,
     ScenarioUnit,
@@ -203,6 +204,18 @@ def test_mandatory_override() -> None:
         )
 
 
+def test_logging_without_pebble() -> None:
+    """Machine charms still exercise logging without inspecting a Pebble plan."""
+    metadata: Metadata = {
+        "requires": {
+            "logging": {"interface": "loki_push_api", "optional": True}
+        }
+    }
+    assert [
+        name for name, *_ in ScenarioProperties.relation_cases(metadata)
+    ] == ["optional-logging"]
+
+
 def test_custom_observation_keeps_pebble_checks() -> None:
     """Additional health checks must not disable the workload contracts."""
 
@@ -239,3 +252,22 @@ def test_contract_selection_by_interface() -> None:
     assert [
         name for name, _ in ScenarioProperties.relation_cases(metadata)
     ] == ["broker-removal", "requires-amqp", "requires-cell-database"]
+
+
+def test_service_ready_publication() -> None:
+    """Only a ready service satisfies the consumer."""
+    provider = ReadyServiceProvider()
+    provider.meta = ops.CharmMeta(
+        {
+            "name": "provider",
+            "provides": {"api": {"interface": "service-ready"}},
+        }
+    )
+    state = testing.State()
+    with pytest.raises(AssertionError):
+        provider.assert_publication(
+            testing.Relation("api", local_app_data={"ready": "false"}), state
+        )
+    provider.assert_publication(
+        testing.Relation("api", local_app_data={"ready": "true"}), state
+    )

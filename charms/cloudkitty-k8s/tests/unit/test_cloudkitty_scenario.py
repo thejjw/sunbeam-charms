@@ -228,3 +228,6 @@ class TestWSGISiteHandling:
 
 class TestScenarioProperties(ScenarioProperties):
     """Check cloudkitty-k8s across repeated Scenario events."""
+
+    # CloudKitty consumes Loki endpoints directly in its configuration.
+    pebble_log_forwarding = False

@@ -27,6 +27,9 @@ from pathlib import (
 
 import charm
 import pytest
+from charms.nova_k8s.v0.nova_service import (
+    NovaServiceRequires,
+)
 from ops import pebble as ops_pebble
 from ops import (
     testing,
@@ -689,3 +692,15 @@ def complete_state():
 
 class TestScenarioProperties(ScenarioProperties):
     """Check nova-k8s across repeated Scenario events."""
+
+    def assert_publication(self, relation, state):
+        """The hypervisor can configure its metadata proxy."""
+        with self.consumer(relation, state, NovaServiceRequires) as consumer:
+            assert consumer.region == state.config.get(
+                "region", self.meta.config["region"].default
+            )
+            assert (
+                consumer.nova_metadata_url
+                == "http://internal-url/test-model-nova-k8s-metadata"
+            )
+            assert consumer.metadata_proxy_shared_secret

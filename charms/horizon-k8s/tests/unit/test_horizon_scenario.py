@@ -22,6 +22,9 @@ from pathlib import (
 )
 
 import pytest
+from charms.horizon_k8s.v0.cors_origin import (
+    CORSOriginRequirer,
+)
 from ops import (
     testing,
 )
@@ -245,6 +248,13 @@ class TestCORSOriginRelation:
 
 class TestScenarioProperties(ScenarioProperties):
     """Check horizon-k8s across repeated Scenario events."""
+
+    def assert_publication(self, relation, state):
+        """The CORS consumer can read Horizon's origin."""
+        if relation.endpoint != "cors-origin":
+            return
+        with self.consumer(relation, state, CORSOriginRequirer) as consumer:
+            assert consumer.get_horizon_origin()
 
     def database_settings(self, unit):
         """Read Django's default database without executing the settings file."""

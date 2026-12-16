@@ -14,6 +14,7 @@
 
 """Shared Scenario properties for reconciliation and provider recovery."""
 
+import json
 from collections.abc import (
     Callable,
     Iterator,
@@ -22,6 +23,10 @@ from collections.abc import (
 )
 from configparser import (
     ConfigParser,
+)
+from contextlib import (
+    closing,
+    contextmanager,
 )
 from dataclasses import (
     replace,
@@ -34,6 +39,7 @@ from pathlib import (
 )
 from typing import (
     TypedDict,
+    TypeVar,
     overload,
 )
 from urllib.parse import (
@@ -60,6 +66,7 @@ from ops_sunbeam.test_utils_scenario import (
     tracing_relation_complete,
 )
 
+Consumer = TypeVar("Consumer")
 Context = testing.Context[ops.CharmBase]
 
 Check = Callable[["ReconciliationStability", Context, testing.State], None]
@@ -280,6 +287,7 @@ class ReconciliationStability:
 
     workload: tuple[str, str]
 
+    pebble_log_forwarding = True
     config_file: str
 
     def workload_config(self, unit: _ConfiguredUnit) -> ConfigParser:
@@ -400,6 +408,14 @@ class ReconciliationStability:
                         port=port,
                     )
                 continue
+            if (
+                interface == "loki_push_api"
+                and pebble
+                and cls.pebble_log_forwarding
+            ):
+                yield "log-target", partial(
+                    cls.check_log_target, endpoint=name
+                )
             if name != getattr(cls, "endpoint", None):
                 role = "requires" if required else "optional"
                 yield f"{role}-{name}", partial(
@@ -543,6 +559,12 @@ class ReconciliationStability:
                 template=factory(endpoint=endpoint),
             )
             other.connect()
+        (relation,) = other.state.get_relations(endpoint)
+        if interface == "tracing":
+            assert "otlp_http" in json.loads(_app_data(relation)["receivers"])
+        if role == "provides":
+            assert isinstance(relation, testing.Relation)
+            self.assert_publication(relation, other.state)
         other.disconnect()
         if role == "requires":
             other.assert_unavailable()
@@ -557,6 +579,47 @@ class ReconciliationStability:
         else:
             other.reconcile()
         self.active(other.state)
+
+    def assert_publication(
+        self, relation: testing.Relation, state: testing.State
+    ) -> None:
+        """Check any provider-specific promises before the consumer departs."""
+
+    @contextmanager
+    def consumer(
+        self,
+        relation: testing.Relation,
+        state: testing.State,
+        requires: Callable[[ops.CharmBase, str], Consumer],
+    ) -> Iterator[Consumer]:
+        """Read the provider's application data through the real requirer."""
+        endpoint = relation.endpoint
+        interface = self.meta.provides[endpoint].interface_name
+        meta = {
+            "name": relation.remote_app_name,
+            "requires": {endpoint: {"interface": interface}},
+        }
+        remote = testing.Relation(
+            endpoint,
+            remote_app_name=self.meta.name,
+            remote_app_data=dict(relation.local_app_data),
+        )
+        grants = [
+            testing.Secret(
+                id=secret.id, tracked_content=secret.tracked_content
+            )
+            for secret in state.secrets
+            if relation.remote_app_name
+            in secret.remote_grants.get(relation.id, ())
+        ]
+        with closing(testing.Context(ops.CharmBase, meta=meta)) as ctx:
+            with ctx(
+                ctx.on.relation_changed(remote),
+                testing.State(relations=[remote], secrets=grants),
+            ) as event:
+                consumer = requires(event.charm, endpoint)
+                event.run()
+                yield consumer
 
     database_section = "database"
     database_option = "connection"
@@ -689,6 +752,30 @@ class ReconciliationStability:
         unit.connect(delayed=True)
         self.active(unit.state)
 
+    def check_log_target(
+        self, ctx: Context, complete_state: testing.State, endpoint: str
+    ) -> None:
+        """Forward to the requested URL when the relation is ready."""
+        url = "http://loki.example:3100/loki/api/v1/push"
+        unit = self.unit(ctx, complete_state, self.dependency)
+        unit.start()
+        self.active(unit.state)
+        other = ScenarioUnit(
+            unit.ctx,
+            unit.state,
+            endpoint,
+            template=logging_relation_complete(endpoint=endpoint, url=url),
+        )
+        other.connect()
+        containers = [c.name for c in other.state.containers if c.can_connect]
+        assert containers
+        for name in containers:
+            targets = other.state.get_container(name).plan.to_dict()[
+                "log-targets"
+            ]
+            assert targets["loki/0"]["location"] == url
+            assert "all" in targets["loki/0"]["services"]
+
     def test_reconciliation_stable(
         self, ctx: Context, complete_state: testing.State
     ) -> None:
@@ -755,6 +842,23 @@ class ScenarioProperties(ReconciliationStability):
             unit.assert_unavailable()
         unit.connect()
         self.active(unit.state)
+
+
+class ReadyServiceProvider(ScenarioProperties):
+    """The service is ready from a related application's perspective."""
+
+    def assert_publication(
+        self, relation: testing.Relation, state: testing.State
+    ) -> None:
+        """Decode the readiness signal as the consumer does."""
+        from charms.sunbeam_libs.v0.service_readiness import (
+            ServiceReadinessRequirer,
+        )
+
+        with self.consumer(
+            relation, state, ServiceReadinessRequirer
+        ) as service:
+            assert service.service_ready is True
 
 
 class ProviderConsistency(ReconciliationStability):

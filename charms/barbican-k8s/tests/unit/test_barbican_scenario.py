@@ -25,7 +25,7 @@ from ops import (
     testing,
 )
 from ops_sunbeam.test_properties import (
-    ScenarioProperties,
+    ReadyServiceProvider,
 )
 from ops_sunbeam.test_utils_scenario import (
     assert_config_file_contains,
@@ -233,5 +233,5 @@ class TestRelationBrokenBlocksOrWaits:
         )
 
 
-class TestScenarioProperties(ScenarioProperties):
+class TestScenarioProperties(ReadyServiceProvider):
     """Check barbican-k8s across repeated Scenario events."""

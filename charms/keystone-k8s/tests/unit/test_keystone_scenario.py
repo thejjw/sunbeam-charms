@@ -22,7 +22,11 @@ from pathlib import (
     Path,
 )
 
+import charm
 import pytest
+from charms.keystone_k8s.v0.identity_endpoints import (
+    IdentityEndpointsRequires,
+)
 from ops import (
     testing,
 )
@@ -368,3 +372,29 @@ class TestDistributedCache:
 
 class TestScenarioProperties(ScenarioProperties):
     """Exercise repeated configuration and database availability."""
+
+    @pytest.fixture(autouse=True)
+    def catalog(self):
+        """Give the provider an endpoint to publish."""
+        self.endpoints = [
+            {
+                "id": "endpoint-id",
+                "service_id": "service-id",
+                "interface": "public",
+                "region": "RegionOne",
+                "url": "https://identity.example/v3",
+                "enabled": True,
+            }
+        ]
+        charm.manager.KeystoneManager.return_value.ksclient.list_endpoint.return_value = (
+            self.endpoints
+        )
+
+    def assert_publication(self, relation, state):
+        """The Keystone client sees the catalog returned by the API."""
+        if relation.endpoint != "identity-endpoints":
+            return
+        with self.consumer(
+            relation, state, IdentityEndpointsRequires
+        ) as consumer:
+            assert consumer.endpoints == self.endpoints

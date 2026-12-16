@@ -18,6 +18,9 @@
 
 import dataclasses
 
+from charms.sunbeam_ovn_proxy.v0.ovsdb import (
+    OVSDBCMSRequires,
+)
 from ops import (
     testing,
 )
@@ -263,6 +266,13 @@ class TestOvsdbCmsCallbacks:
 
 class TestScenarioProperties(ScenarioProperties):
     """Check sunbeam-ovn-proxy across repeated Scenario events."""
+
+    def assert_publication(self, relation, state):
+        """OVN clients receive both database addresses."""
+        with self.consumer(relation, state, OVSDBCMSRequires) as consumer:
+            connections = consumer.proxied_connection_strings()
+            assert connections["sb"]
+            assert connections["nb"]
 
     endpoint = "ovsdb"
 

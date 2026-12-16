@@ -21,6 +21,9 @@ from pathlib import (
 )
 
 import pytest
+from charms.manila_k8s.v0.manila import (
+    ManilaRequires,
+)
 from ops import (
     testing,
 )
@@ -281,5 +284,10 @@ class TestRelationBrokenBlocksOrWaits:
 
 class TestScenarioProperties(ScenarioProperties):
     """Check manila-cephfs-k8s across repeated Scenario events."""
+
+    def assert_publication(self, relation, state):
+        """Manila discovers NFS on the CephFS backend."""
+        with self.consumer(relation, state, ManilaRequires) as consumer:
+            assert consumer.share_protocols == ["NFS"]
 
     config_file = "/etc/manila/manila.conf"
