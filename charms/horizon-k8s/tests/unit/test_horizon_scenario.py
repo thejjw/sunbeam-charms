@@ -30,6 +30,7 @@ from ops_sunbeam.test_utils_scenario import (
     assert_container_disconnect_causes_waiting_or_blocked,
     assert_relation_broken_causes_blocked_or_waiting,
     assert_unit_status,
+    cleanup_database_requires_events,
     k8s_api_container,
     mandatory_relations_from_charmcraft,
 )
@@ -237,3 +238,22 @@ class TestCORSOriginRelation:
         origin = out_relation.local_app_data.get("origin")
         assert origin is not None
         assert origin.startswith("http")
+
+
+def test_public_ingress_loss(ctx, complete_state):
+    """Check service state immediately after ingress-public removal."""
+    state = ctx.run(ctx.on.config_changed(), complete_state)
+    cleanup_database_requires_events()
+    assert state.unit_status.name == "active"
+    assert (
+        state.get_container("horizon").service_statuses["wsgi-horizon"]
+        == testing.pebble.ServiceStatus.ACTIVE
+    )
+
+    (relation,) = state.get_relations("ingress-public")
+    out = ctx.run(ctx.on.relation_broken(relation), state)
+    assert out.unit_status.name == "active"
+    assert (
+        out.get_container("horizon").service_statuses["wsgi-horizon"]
+        == testing.pebble.ServiceStatus.ACTIVE
+    )
