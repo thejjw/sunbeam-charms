@@ -220,3 +220,18 @@ class TestScenarioProperties(ProviderConsistency):
             relation.local_app_data["host"],
             relation.local_unit_data["host"],
         )
+
+    def test_dns_binding_changes(self, ctx, complete_state_with_dns_backend):
+        """Keep the per-unit address distinct from changes to the service IP."""
+        with patch("socket.getfqdn", return_value=FAKE_FQDN):
+            state = complete_state_with_dns_backend
+            for octet in (42, 43):
+                ip = f"192.0.2.{octet}"
+                network = testing.Network(
+                    self.endpoint, ingress_addresses=[ip]
+                )
+                state = replace(state, networks=[network])
+                state = ctx.run(ctx.on.config_changed(), state)
+                (relation,) = state.get_relations(self.endpoint)
+                assert relation.local_app_data["host"] == ip
+                assert relation.local_unit_data["host"] == FAKE_FQDN

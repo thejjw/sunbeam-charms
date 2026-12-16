@@ -20,8 +20,13 @@ This charm is a subordinate machine charm that installs the epa-orchestrator
 snap.  Its only mandatory relation is ``sunbeam-machine`` (scope: container).
 """
 
+import charm
+import pytest
 from ops import (
     testing,
+)
+from ops_sunbeam.test_properties import (
+    ConfigurationChanges,
 )
 
 from .conftest import (
@@ -207,3 +212,45 @@ class TestUpdateStatus:
             "maintenance",
             "active",
         )
+
+
+class TestScenarioProperties(ConfigurationChanges):
+    """Check epa-orchestrator across repeated Scenario events."""
+
+    option = "snap-channel"
+    values = ("2026.2/stable", "2026.2/beta", "2026.2/candidate")
+
+    def observe(self, state):
+        """Keep the installed snap channel stable across retries."""
+        snap = charm.snap.SnapCache()["epa-orchestrator"]
+        return (
+            snap.ensure.call_args.kwargs["channel"],
+            state.workload_version,
+            state.unit_status,
+            state.opened_ports,
+        )
+
+    @pytest.mark.parametrize(
+        "health",
+        [
+            [True, False, False, True],
+            [False, True, False, True, False],
+        ],
+    )
+    def test_daemon_health(self, ctx, complete_state, health):
+        """Report the latest daemon health, including after recovery."""
+        snap = charm.snap.SnapCache()["epa-orchestrator"]
+        snap.present = True
+        snap.services = {}
+        state = ctx.run(ctx.on.config_changed(), complete_state)
+        for running in health:
+            snap.services = {"daemon": {"active": running}}
+            state = ctx.run(ctx.on.update_status(), state)
+            assert state.unit_status.name == (
+                "active" if running else "blocked"
+            )
+
+    def configured_value(self, unit):
+        """Read the effective snap-channel setting."""
+        snap = charm.snap.SnapCache()["epa-orchestrator"]
+        return snap.ensure.call_args.kwargs["channel"]

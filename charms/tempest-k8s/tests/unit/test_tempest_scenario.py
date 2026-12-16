@@ -17,6 +17,7 @@
 """Scenario (ops.testing state-transition) tests for tempest-k8s."""
 
 import dataclasses
+import json
 import sys
 from pathlib import (
     Path,
@@ -26,6 +27,9 @@ import charm
 import pytest
 from ops import (
     testing,
+)
+from ops_sunbeam.test_properties import (
+    ScenarioUnit,
 )
 from ops_sunbeam.test_utils_scenario import (
     assert_container_disconnect_causes_waiting_or_blocked,
@@ -222,3 +226,28 @@ class TestRelationBrokenBlocksOrWaits:
         assert_relation_broken_causes_blocked_or_waiting(
             ctx, complete_state, relation_endpoint
         )
+
+
+class TestIdentityRequest:
+    """Check the Keystone request independently of the response."""
+
+    def test_region_selection(self, ctx, complete_state):
+        """Ask Keystone for the configured region on a new integration."""
+        region = "RegionTwo"
+        state = dataclasses.replace(complete_state, config={"region": region})
+        unit = ScenarioUnit(ctx, state, "identity-ops")
+        unit.connect()
+        (relation,) = unit.state.get_relations("identity-ops")
+        request = json.loads(relation.local_app_data["request"])
+        endpoints = [
+            op["params"]
+            for op in request["ops"]
+            if op["name"] == "list_endpoint"
+        ]
+        assert endpoints == [
+            {
+                "name": "keystone",
+                "interface": "admin",
+                "region": region,
+            }
+        ]

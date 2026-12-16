@@ -19,6 +19,9 @@
 import datetime
 import logging
 import os
+from dataclasses import (
+    replace,
+)
 from types import (
     SimpleNamespace,
 )
@@ -26,6 +29,7 @@ from unittest.mock import (
     MagicMock,
 )
 
+import charm
 import charm as charm_module
 import clusterd as clusterd_module
 import pytest
@@ -51,6 +55,9 @@ from cryptography.x509.oid import (
 )
 from ops import (
     testing,
+)
+from ops_sunbeam.test_properties import (
+    ConfigurationChanges,
 )
 from ops_sunbeam.test_utils_scenario import (
     assert_unit_status,
@@ -520,3 +527,70 @@ class TestSnapNotFound:
         state_in = testing.State(leader=True)
         with pytest.raises(Exception, match="SnapInstallationError"):
             ctx.run(ctx.on.install(), state_in)
+
+
+class TestScenarioProperties(ConfigurationChanges):
+    """Check sunbeam-clusterd across repeated Scenario events."""
+
+    option = "debug"
+    values = (False, True)
+
+    def observe(self, state):
+        """Check the settings delivered to the workload snap."""
+        snap = charm.snap.SnapCache()["openstack"]
+        settings = snap.set.call_args.args[0]
+        assert "daemon.debug" in settings
+        return (
+            settings,
+            state.workload_version,
+            state.unit_status,
+            state.opened_ports,
+        )
+
+    @pytest.mark.parametrize("changes", [[1, 2, 1, 2], [3, 2, 1, 3, 2, 1]])
+    def test_peer_join_is_idempotent(
+        self, ctx, complete_state, _mock_clusterd, changes
+    ):
+        """Joining peers receive distinct, stable tokens across repeated changes."""
+        _mock_clusterd.reset_mock()
+        _mock_clusterd.generate_token.side_effect = (
+            lambda name: f"token-{name}"
+        )
+        (peers,) = complete_state.get_relations("peers")
+        peers = replace(peers, peers_data={})
+        state = ctx.run(
+            ctx.on.config_changed(),
+            replace(complete_state, relations=[peers]),
+        )
+        expected = {}
+        for number in changes:
+            peers = state.get_relation(peers)
+            if number not in peers.peers_data:
+                peers = replace(
+                    peers, peers_data={**peers.peers_data, number: {}}
+                )
+                state = replace(state, relations=[peers])
+                state = ctx.run(
+                    ctx.on.relation_joined(peers, remote_unit=number),
+                    state,
+                )
+            state = ctx.run(
+                ctx.on.relation_changed(
+                    state.get_relation(peers), remote_unit=number
+                ),
+                state,
+            )
+            expected[f"sunbeam-clusterd/{number}.join_token"] = (
+                f"token-sunbeam-clusterd-{number}"
+            )
+            data = state.get_relation(peers).local_app_data
+            assert {
+                k: v for k, v in data.items() if k.endswith(".join_token")
+            } == expected
+            assert _mock_clusterd.generate_token.call_count == len(expected)
+            _mock_clusterd.bootstrap.assert_called_once()
+
+    def configured_value(self, unit):
+        """Read the effective debug setting."""
+        snap = charm.snap.SnapCache()["openstack"]
+        return snap.set.call_args.args[0]["daemon.debug"]

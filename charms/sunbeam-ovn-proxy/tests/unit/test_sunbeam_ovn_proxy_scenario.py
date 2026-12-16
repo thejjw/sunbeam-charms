@@ -288,3 +288,28 @@ class TestScenarioProperties(ScenarioProperties):
         data = state.get_relations("ovsdb-cms")[0].local_app_data
         assert data["db_nb_connection_strs"] and data["db_sb_connection_strs"]
         return data
+
+    def test_distinct_ovn_endpoints(self, ctx, complete_state):
+        """Propagate each database address and withdraw it during an outage."""
+        unit = self.unit(ctx, complete_state, self.endpoint)
+        for octet in (42, 43):
+            nb = f"tcp:192.0.2.{octet}:6641"
+            sb = f"tcp:192.0.2.{octet}:6642"
+            unit.template = dataclasses.replace(
+                unit.template,
+                remote_app_data={
+                    "db_nb_connection_str": nb,
+                    "db_sb_connection_str": sb,
+                },
+            )
+            unit.connect()
+            data = self.active(unit.state)
+            assert data["db_nb_connection_strs"] == nb
+            assert data["db_sb_connection_strs"] == sb
+            unit.disconnect()
+            (consumer,) = unit.state.get_relations("ovsdb-cms")
+            for key in (
+                "db_nb_connection_strs",
+                "db_sb_connection_strs",
+            ):
+                assert not consumer.local_app_data.get(key)

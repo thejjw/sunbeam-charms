@@ -33,6 +33,10 @@ import pytest
 from ops import (
     testing,
 )
+from ops_sunbeam.test_properties import (
+    ConfigurationChanges,
+    ScenarioUnit,
+)
 
 FAKE_NODE_NAME = "juju-test-0"
 
@@ -439,7 +443,7 @@ class TestSetNetworkAgentsLocalSettingsAction:
 # ---------------------------------------------------------------------------
 
 
-class TestDynamicRoutingInstances:
+class DynamicRoutingFixtures:
     """Reconcile the selected agent list and relation-provided transport."""
 
     instances = [
@@ -492,6 +496,10 @@ class TestDynamicRoutingInstances:
             run_dynamic_routing,
         )
         monkeypatch.setattr(ndr_peering, "NETPLAN_PATH", tmp_path / "ndr.yaml")
+
+
+class TestDynamicRoutingInstances(DynamicRoutingFixtures):
+    """Validate and apply dynamic routing plans."""
 
     @pytest.mark.parametrize("amqp_ready", [False, True])
     def test_validate_returns_canonical_plan_without_mutations(
@@ -1219,3 +1227,75 @@ class TestDataBinding:
 
             call_args = charm_instance.set_snap_data.call_args[0][0]
             assert "network.ip-address" not in call_args
+
+
+class TestScenarioProperties(DynamicRoutingFixtures, ConfigurationChanges):
+    """Check openstack-network-agents across repeated Scenario events."""
+
+    option = "external-bridge-address"
+    values = ("192.0.2.1/24", "192.0.2.254/24")
+
+    def observe(self, state):
+        """Check the settings delivered to the workload snap."""
+        snap = charm.snap.SnapCache()["openstack-network-agents"]
+        settings = snap.set.call_args.args[0]
+        assert "network.external-bridge-address" in settings
+        return (
+            settings,
+            state.workload_version,
+            state.unit_status,
+            state.opened_ports,
+        )
+
+    @pytest.mark.parametrize("outages", [[0, 2], [2, 1, 0]])
+    def test_placement_survives_outages(self, ctx, complete_state, outages):
+        """Pause routing without AMQP and resume with the new broker."""
+        snap = charm.snap.SnapCache()["openstack-network-agents"]
+        snap.present = True
+        config = {"instances": self.instances}
+
+        def save(settings, **kwargs):
+            if "ndr.config" in settings:
+                config.clear()
+                config.update(json.loads(settings["ndr.config"]))
+
+        snap.get.return_value = {"ndr": {"config": config}}
+        snap.set.side_effect = save
+        broker = testing.Relation(
+            "amqp",
+            remote_app_data={"hostname": "broker", "password": "pass"},
+        )
+        state = replace(
+            complete_state, relations=[*complete_state.relations, broker]
+        )
+        unit = ScenarioUnit(ctx, state, "amqp")
+        unit.reconcile()
+        unit.connect()
+        assert config["instances"] == self.instances
+        assert "transport-url" in config
+        for index, repeats in enumerate(outages):
+            unit.disconnect()
+            paused = {
+                "instances": [],
+                "paused-instances": self.instances,
+            }
+            assert config == paused
+            for _ in range(repeats):
+                unit.reconcile()
+                assert config == paused
+                assert unit.state.unit_status.name == "active"
+            host = f"broker-{index}"
+            unit.template = replace(
+                broker,
+                remote_app_data={"hostname": host, "password": "pass"},
+            )
+            unit.connect()
+            assert config == {
+                "instances": self.instances,
+                "transport-url": f"rabbit://openstack-network-agents:pass@{host}:5672/openstack",
+            }
+
+    def configured_value(self, unit):
+        """Read the effective external-bridge-address setting."""
+        snap = charm.snap.SnapCache()["openstack-network-agents"]
+        return snap.set.call_args.args[0]["network.external-bridge-address"]

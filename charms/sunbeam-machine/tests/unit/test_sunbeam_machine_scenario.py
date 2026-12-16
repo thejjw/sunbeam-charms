@@ -22,6 +22,10 @@ It configures sysctl, installs packages, and manages /etc/environment
 proxy settings.
 """
 
+import io
+from dataclasses import (
+    replace,
+)
 from unittest.mock import (
     MagicMock,
     mock_open,
@@ -35,6 +39,9 @@ from charmlibs.snap import (
 )
 from ops import (
     testing,
+)
+from ops_sunbeam.test_properties import (
+    ReconciliationStability,
 )
 from ops_sunbeam.test_utils_scenario import (
     assert_unit_status,
@@ -310,3 +317,81 @@ class TestProxySettings:
 
         mock_file().write.assert_called_with(expected_str)
         assert_unit_status(state_out, "active")
+
+
+class TestScenarioProperties(ReconciliationStability):
+    """Check sunbeam-machine across repeated Scenario events."""
+
+    @pytest.fixture()
+    def complete_state(self):
+        """Start with a configured machine."""
+        return testing.State(leader=True)
+
+    def observe(self, state):
+        """Keep sysctls stable without restarting an already configured snapd."""
+        charm.snap.set.assert_not_called()
+        config = charm.sysctl.Config.return_value.configure.call_args.kwargs
+        return config["config"], state.unit_status, state.opened_ports
+
+    @pytest.mark.parametrize(
+        "failures, repeats, enabled",
+        [(0, 1, True), (3, 3, "true")],
+    )
+    def test_enable_parallel_instances_once(
+        self, ctx, complete_state, failures, repeats, enabled
+    ):
+        """Retry failed writes and stop restarting snapd after success."""
+        snap = charm.snap
+        snap.get_one.return_value = False
+        snap.set.reset_mock()
+        snap.set.side_effect = [
+            SnapError("snapd unavailable") for _ in range(failures)
+        ] + [None]
+        state = complete_state
+        for _ in range(failures):
+            state = ctx.run(ctx.on.config_changed(), state)
+            assert state.unit_status.name == "blocked"
+        state = ctx.run(ctx.on.config_changed(), state)
+        assert state.unit_status.name == "active"
+        snap.set.assert_called_with(
+            "system", {"experimental.parallel-instances": True}
+        )
+        snap.get_one.return_value = enabled
+        for _ in range(repeats):
+            state = ctx.run(ctx.on.config_changed(), state)
+            assert state.unit_status.name == "active"
+        assert snap.set.call_count == failures + 1
+
+    @pytest.mark.parametrize("remove", ["http_proxy", "https_proxy"])
+    def test_proxy_removal(
+        self, ctx, complete_state, monkeypatch, tmp_path, remove
+    ):
+        """Clearing one proxy preserves the other proxy and unrelated entries."""
+        environment = tmp_path / "environment"
+        monkeypatch.setattr(charm, "ETC_ENVIRONMENT", str(environment))
+        monkeypatch.setattr(charm, "open", io.open, raising=False)
+
+        environment.write_text("PATH=/usr/bin\n")
+        proxies = {
+            "http_proxy": "http://proxy.example:3128",
+            "https_proxy": "http://proxy.example:3129",
+        }
+        state = complete_state
+        for key in (None, remove):
+            if key is not None:
+                del proxies[key]
+            state = ctx.run(
+                ctx.on.config_changed(),
+                replace(state, config=dict(proxies)),
+            )
+            expected = {
+                "PATH": "/usr/bin",
+                **{k.upper(): v for k, v in proxies.items()},
+            }
+            assert (
+                dict(
+                    line.split("=", 1)
+                    for line in environment.read_text().splitlines()
+                )
+                == expected
+            )
