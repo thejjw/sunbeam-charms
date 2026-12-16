@@ -154,7 +154,7 @@ def mandatory_relations_from_charmcraft(
 # ---------------------------------------------------------------------------
 
 
-def cleanup_database_requires_events():
+def cleanup_database_requires_events() -> None:
     """Remove dynamically-defined events to allow fresh Context creation.
 
     Usage in conftest.py::
