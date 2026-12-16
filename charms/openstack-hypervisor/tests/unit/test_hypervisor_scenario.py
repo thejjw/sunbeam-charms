@@ -55,6 +55,7 @@ from ops_sunbeam.core import (
     OPSCharmContexts,
 )
 from ops_sunbeam.test_properties import (
+    ConfigurationChanges,
     ScenarioProperties,
 )
 from ops_sunbeam.test_utils_scenario import (
@@ -282,9 +283,11 @@ class TestRelationBrokenBlocksOrWaits:
         )
 
 
-class TestScenarioProperties(ScenarioProperties):
+class TestScenarioProperties(ConfigurationChanges, ScenarioProperties):
     """Check openstack-hypervisor across repeated Scenario events."""
 
+    option = "block-device-allocate-retries"
+    values = (1, 500)
     endpoint = "amqp"
 
     def observe(self, state):
@@ -305,3 +308,10 @@ class TestScenarioProperties(ScenarioProperties):
             ),
             raising=False,
         )
+
+    def configured_value(self, unit):
+        """Read the effective block-device-allocate-retries setting."""
+        snap = charm.snap.SnapCache()["openstack-hypervisor"]
+        return snap.set.call_args.args[0][
+            "compute.block-device-allocate-retries"
+        ]

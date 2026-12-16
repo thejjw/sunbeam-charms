@@ -16,6 +16,9 @@
 
 """Scenario (ops.testing state-transition) tests for ceilometer-k8s."""
 
+from configparser import (
+    ConfigParser,
+)
 from pathlib import (
     Path,
 )
@@ -25,6 +28,7 @@ from ops import (
     testing,
 )
 from ops_sunbeam.test_properties import (
+    ConfigurationChanges,
     ScenarioProperties,
 )
 from ops_sunbeam.test_utils_scenario import (
@@ -207,8 +211,26 @@ class TestRelationBrokenBlocksOrWaits:
         )
 
 
-class TestScenarioProperties(ScenarioProperties):
+class TestScenarioProperties(ConfigurationChanges, ScenarioProperties):
     """Check ceilometer-k8s across repeated Scenario events."""
 
+    option = "debug"
+    values = (True, False, True)
     endpoint = "amqp"
     workload = ("ceilometer-central", "ceilometer-central")
+
+    def configured_value(self, unit):
+        """Read the effective debug setting."""
+        values = set()
+        for container in ("ceilometer-central", "ceilometer-notification"):
+            path = assert_config_file_exists(
+                unit.state,
+                unit.ctx,
+                container,
+                "/etc/ceilometer/ceilometer.conf",
+            )
+            config = ConfigParser(interpolation=None, strict=False)
+            config.read_string(path.read_text())
+            values.add(config.getboolean("DEFAULT", "debug"))
+        (debug,) = values
+        return debug

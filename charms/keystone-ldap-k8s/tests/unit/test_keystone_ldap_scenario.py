@@ -24,6 +24,7 @@ from ops import (
     testing,
 )
 from ops_sunbeam.test_properties import (
+    ConfigurationChanges,
     ProviderConsistency,
 )
 from ops_sunbeam.test_utils_scenario import (
@@ -155,9 +156,11 @@ class TestDomainConfigRelation:
         assert "[identity]" in contents
 
 
-class TestScenarioProperties(ProviderConsistency):
+class TestScenarioProperties(ConfigurationChanges, ProviderConsistency):
     """Check keystone-ldap-k8s across repeated Scenario events."""
 
+    option = "domain-name"
+    values = ("tenanta", "tenantsecond")
     endpoint = "domain-config"
 
     @pytest.fixture()
@@ -182,3 +185,8 @@ class TestScenarioProperties(ProviderConsistency):
         assert "url = ldap://10.1.176.184" in contents
         assert "driver = ldap" in contents
         return data
+
+    def configured_value(self, unit):
+        """Read the effective domain-name setting."""
+        (relation,) = unit.state.get_relations(self.endpoint)
+        return relation.local_app_data["domain-name"]

@@ -39,6 +39,7 @@ from ops import (
     testing,
 )
 from ops_sunbeam.test_properties import (
+    ConfigurationChanges,
     ScenarioProperties,
 )
 from ops_sunbeam.test_utils_scenario import (
@@ -486,9 +487,11 @@ class TestRpcCacheRefresh:
             ctx.run(ctx.on.action("rpc-cache-refresh"), complete_state)
 
 
-class TestScenarioProperties(ScenarioProperties):
+class TestScenarioProperties(ConfigurationChanges, ScenarioProperties):
     """Exercise repeated configuration and cinder-volume availability."""
 
+    option = "image-volume-cache-max-size-gb"
+    values = (4096, 0, 1)
     endpoint = "cinder-volume"
 
     def initial_state(self, state):
@@ -507,3 +510,10 @@ class TestScenarioProperties(ScenarioProperties):
         )
         assert stored.content["backends"] == ["ceph.slow"]
         return stored.content["backends"]
+
+    def configured_value(self, unit):
+        """Read the effective image-volume-cache-max-size-gb setting."""
+        snap = charm.snap.SnapCache()["cinder-volume"]
+        return snap.set.call_args.args[0][
+            "cinder.image-volume-cache-max-size-gb"
+        ]

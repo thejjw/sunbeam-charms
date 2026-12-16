@@ -21,10 +21,12 @@ from pathlib import (
 )
 
 import pytest
+import yaml
 from ops import (
     testing,
 )
 from ops_sunbeam.test_properties import (
+    ConfigurationChanges,
     ScenarioProperties,
 )
 from ops_sunbeam.test_utils_scenario import (
@@ -190,11 +192,23 @@ class TestRelationBrokenBlocksOrWaits:
         )
 
 
-class TestScenarioProperties(ScenarioProperties):
+class TestScenarioProperties(ConfigurationChanges, ScenarioProperties):
     """Check openstack-images-sync-k8s across repeated Scenario events."""
 
+    option = "max-items"
+    values = (100, 2)
     endpoint = "identity-service"
     workload = ("openstack-images-sync", "images-sync")
+
+    def configured_value(self, unit):
+        """Read the effective max-items setting."""
+        path = assert_config_file_exists(
+            unit.state,
+            unit.ctx,
+            self.workload[0],
+            self.config_file,
+        )
+        return yaml.safe_load(path.read_text())["mirrors"][0]["max_items"]
 
     def assert_identity_endpoints(self, unit, internal, public):
         """The generated image index uses the public Keystone endpoint."""

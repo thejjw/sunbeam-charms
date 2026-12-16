@@ -27,6 +27,7 @@ from ops import (
     testing,
 )
 from ops_sunbeam.test_properties import (
+    ConfigurationChanges,
     ScenarioProperties,
 )
 from ops_sunbeam.test_utils_scenario import (
@@ -256,9 +257,11 @@ class TestSamlChangedEvent:
         assert state_out.unit_status == testing.UnknownStatus()
 
 
-class TestScenarioProperties(ScenarioProperties):
+class TestScenarioProperties(ConfigurationChanges, ScenarioProperties):
     """Check keystone-saml-k8s across repeated Scenario events."""
 
+    option = "label"
+    values = ("Provider A", "Provider SECOND")
     endpoint = "keystone-saml"
 
     @pytest.fixture()
@@ -277,3 +280,8 @@ class TestScenarioProperties(ScenarioProperties):
         assert data["name"] == VALID_CONFIG["name"]
         assert data["metadata"]
         return data
+
+    def configured_value(self, unit):
+        """Read the effective label setting."""
+        (relation,) = unit.state.get_relations(self.endpoint)
+        return relation.local_app_data["label"]

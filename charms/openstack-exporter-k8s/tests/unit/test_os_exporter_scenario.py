@@ -21,10 +21,12 @@ from pathlib import (
 )
 
 import pytest
+import yaml
 from ops import (
     testing,
 )
 from ops_sunbeam.test_properties import (
+    ConfigurationChanges,
     ScenarioProperties,
 )
 from ops_sunbeam.test_utils_scenario import (
@@ -170,7 +172,21 @@ class TestRelationBrokenBlocksOrWaits:
         )
 
 
-class TestScenarioProperties(ScenarioProperties):
+class TestScenarioProperties(ConfigurationChanges, ScenarioProperties):
     """Exercise repeated configuration and identity-ops availability."""
 
+    option = "region"
+    values = ("RegionA1", "RegionZ999")
     endpoint = "identity-ops"
+
+    def configured_value(self, unit):
+        """Read the effective region setting."""
+        path = assert_config_file_exists(
+            unit.state,
+            unit.ctx,
+            self.workload[0],
+            self.config_file,
+        )
+        return yaml.safe_load(path.read_text())["clouds"]["default"][
+            "region_name"
+        ]

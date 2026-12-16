@@ -13,6 +13,7 @@ test_openstack_port_cni_methods.py.
 Path setup and autouse mock fixtures live in conftest.py.
 """
 
+import base64
 import dataclasses
 import unittest.mock as mock
 
@@ -24,6 +25,7 @@ from ops.manifests import (
     ManifestClientError,
 )
 from ops_sunbeam.test_properties import (
+    ConfigurationChanges,
     ScenarioProperties,
 )
 from ops_sunbeam.test_utils_scenario import (
@@ -236,9 +238,11 @@ class TestPodRestart:
         assert state.content.get("unit_bootstrapped") is True
 
 
-class TestScenarioProperties(ScenarioProperties):
+class TestScenarioProperties(ConfigurationChanges, ScenarioProperties):
     """Check openstack-port-cni-k8s across repeated Scenario events."""
 
+    option = "region"
+    values = ("RegionA1", "RegionZ999")
     endpoint = "identity-credentials"
 
     @pytest.fixture(autouse=True)
@@ -255,3 +259,8 @@ class TestScenarioProperties(ScenarioProperties):
         self.client.apply.reset_mock()
         assert secrets and secrets[-1]["OS_PROJECT_ID"]
         return secrets[-1], state.unit_status
+
+    def configured_value(self, unit):
+        """Read the effective region setting."""
+        data, _ = self.observe(unit.state)
+        return base64.b64decode(data["OS_REGION_NAME"], validate=True).decode()

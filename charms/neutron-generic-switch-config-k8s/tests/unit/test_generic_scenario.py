@@ -16,12 +16,11 @@
 
 """Scenario (ops.testing state-transition) tests for neutron-generic-switch-config-k8s."""
 
-import pytest
 from ops import (
     testing,
 )
 from ops_sunbeam.test_properties import (
-    ProviderConsistency,
+    SwitchConfigProvider,
 )
 
 _SAMPLE_CONFIG = """[genericswitch:%(name)s-hostname]
@@ -263,18 +262,5 @@ class TestDuplicateSections:
         assert isinstance(state_out.unit_status, testing.BlockedStatus)
 
 
-class TestScenarioProperties(ProviderConsistency):
+class TestScenarioProperties(SwitchConfigProvider):
     """Check neutron-generic-switch-config-k8s across repeated Scenario events."""
-
-    endpoint = "switch-config"
-
-    @pytest.fixture()
-    def complete_state(self, valid_state):
-        """Start with an established switch consumer."""
-        return valid_state
-
-    def observe(self, state):
-        """Keep the secret reference sent to Neutron stable."""
-        data = state.get_relations(self.endpoint)[0].local_app_data
-        assert data["switch-config"] == state.config["conf-secrets"]
-        return data

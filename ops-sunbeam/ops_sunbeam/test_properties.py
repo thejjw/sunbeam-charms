@@ -786,3 +786,92 @@ class ProviderConsistency(ReconciliationStability):
                 unit.reconcile()
             unit.connect()
             assert self.publication(unit.state) == expected
+
+
+class ConfigurationChanges(ReconciliationStability):
+    """Check the workload after setting, changing and clearing a Juju option."""
+
+    option: str
+    values: tuple[str | int | float | bool, ...]
+
+    def configured_value(self, unit: _ConfiguredUnit) -> object:
+        """Read the effective value from the workload or the consumer."""
+        raise NotImplementedError
+
+    def test_configuration_round_trip(
+        self, ctx: Context, complete_state: testing.State
+    ) -> None:
+        """Removing an override restores the original value on the same unit."""
+        unit = self.unit(ctx, complete_state)
+        original = unit.state.config
+        for value in [None, *self.values, None]:
+            config = dict(original)
+            if value is not None:
+                config[self.option] = value
+            unit.state = replace(unit.state, config=config)
+            unit.reconcile()
+            assert (
+                unit.state.unit_status.name == "active"
+            ), unit.state.unit_status
+            expected = (
+                original.get(
+                    self.option, self.meta.config[self.option].default
+                )
+                if value is None
+                else value
+            )
+            assert self.configured_value(unit) == expected
+
+
+class SwitchConfigProvider(ProviderConsistency):
+    """Check that the configured secret reference reaches an existing consumer."""
+
+    endpoint = "switch-config"
+
+    @pytest.fixture()
+    def complete_state(self, valid_state: testing.State) -> testing.State:
+        """Start with an established switch consumer."""
+        return valid_state
+
+    def observe(self, state: testing.State) -> Mapping[str, str]:
+        """Publish the configured secret reference to Neutron."""
+        (relation,) = state.get_relations(self.endpoint)
+        data = _app_data(relation)
+        assert data["switch-config"] == state.config["conf-secrets"]
+        return data
+
+    @pytest.mark.parametrize(
+        "rollbacks", [[True, False], [False, False, True]]
+    )
+    def test_secret_replacement(
+        self,
+        ctx: Context,
+        complete_state: testing.State,
+        rollbacks: Sequence[bool],
+    ) -> None:
+        """Switch between valid references without changing the relation."""
+        initial = complete_state.config["conf-secrets"]
+        assert isinstance(initial, str)
+        original = complete_state.get_secret(id=initial)
+        unit = self.unit(ctx, complete_state)
+        unit.reconcile()
+        self.active(unit.state)
+        for rollback in rollbacks:
+            replacement = testing.Secret(
+                tracked_content=original.tracked_content, owner="app"
+            )
+            unit.state = replace(
+                unit.state, secrets=unit.state.secrets | {replacement}
+            )
+            for ref in (
+                [replacement.id, initial] if rollback else [replacement.id]
+            ):
+                unit.state = replace(
+                    unit.state,
+                    config={
+                        **unit.state.config,
+                        "conf-secrets": ref,
+                    },
+                )
+                unit.reconcile()
+                self.active(unit.state)
