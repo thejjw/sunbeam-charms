@@ -35,6 +35,7 @@ from ops_sunbeam.test_utils_scenario import (
     amqp_relation_complete,
     assert_config_file_contains,
     assert_config_file_not_contains,
+    cleanup_database_requires_events,
     db_credentials_secret,
     db_relation_complete,
     identity_service_relation_complete,
@@ -674,3 +675,39 @@ class TestRpcCacheRefresh:
         )
         with pytest.raises(testing.ActionFailed):
             ctx.run(ctx.on.action("rpc-cache-refresh"), state_in)
+
+
+@pytest.mark.parametrize(
+    "endpoint", ["database", "api-database", "cell-database"]
+)
+def test_database_loss(ctx, endpoint):
+    """Stop running services before the mandatory database hook returns."""
+    state = testing.State(
+        leader=True,
+        relations=_all_relations(),
+        containers=_all_containers(),
+        secrets=_all_secrets(),
+    )
+    state = ctx.run(ctx.on.config_changed(), state)
+    cleanup_database_requires_events()
+    assert state.unit_status.name == "active"
+    services = {
+        "nova-api": "wsgi-nova-api",
+        "nova-scheduler": "nova-scheduler",
+        "nova-conductor": "nova-conductor",
+        "nova-spiceproxy": "nova-spiceproxy",
+    }
+    for container, service in services.items():
+        assert (
+            state.get_container(container).service_statuses[service]
+            == ops_pebble.ServiceStatus.ACTIVE
+        )
+
+    (relation,) = state.get_relations(endpoint)
+    out = ctx.run(ctx.on.relation_broken(relation), state)
+    assert out.unit_status.name == "blocked"
+    for container, service in services.items():
+        assert (
+            out.get_container(container).service_statuses[service]
+            == ops_pebble.ServiceStatus.INACTIVE
+        )

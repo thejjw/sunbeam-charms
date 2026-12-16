@@ -424,6 +424,7 @@ class DBHandler(RelationHandler):
     ) -> None:
         """Handle database gone away event."""
         if self.mandatory:
+            self.callback_f(event)
             self.status.set(BlockedStatus("integration missing"))
 
     def get_relation_data(self) -> RelationDataMapping:
