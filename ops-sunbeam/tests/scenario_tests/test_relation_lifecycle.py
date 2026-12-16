@@ -31,6 +31,9 @@ from ops import (
     testing,
 )
 from ops_sunbeam.test_properties import (
+    Metadata,
+    ReconciliationStability,
+    ScenarioProperties,
     ScenarioUnit,
     _cache_templates,
     _primary_workload,
@@ -139,3 +142,100 @@ def test_second_consumer_hook_order() -> None:
             ("backend_relation_departed", "second/1"),
             ("backend_relation_broken", None),
         ]
+
+
+def test_mandatory_amqp_selection() -> None:
+    """Only mandatory brokers require the Pebble workload to stop."""
+    requires = {"amqp": {"interface": "rabbitmq", "optional": True}}
+    metadata: Metadata = {"containers": {"api": {}}, "requires": requires}
+    assert [
+        name for name, *_ in ScenarioProperties.relation_cases(metadata)
+    ] == ["optional-amqp"]
+    requires["amqp"] = {"interface": "rabbitmq"}
+    assert [
+        name for name, *_ in ScenarioProperties.relation_cases(metadata)
+    ] == ["amqp-removal"]
+
+
+def test_mandatory_override() -> None:
+    """An optional broker required by the fixture's charm must stop the workload."""
+
+    class Charm(ops.CharmBase):
+        mandatory_relations = {"amqp"}
+
+        def __init__(self, framework: ops.Framework) -> None:
+            super().__init__(framework)
+            self.framework.observe(self.on.config_changed, self.ready)
+            self.framework.observe(self.on.amqp_relation_changed, self.ready)
+            self.framework.observe(self.on.amqp_relation_broken, self.lost)
+
+        def ready(self, event: ops.EventBase) -> None:
+            self.unit.status = ops.ActiveStatus()
+
+        def lost(self, event: ops.EventBase) -> None:
+            self.unit.status = ops.BlockedStatus("broker missing")
+
+    class Consumer(ReconciliationStability):
+        stopped = False
+
+        def observe(self, state: testing.State) -> object:
+            return state.unit_status
+
+        def assert_stopped(self, state: testing.State) -> None:
+            self.stopped = True
+            assert state.unit_status == testing.BlockedStatus("broker missing")
+
+    meta = {
+        "name": "consumer",
+        "requires": {"amqp": {"interface": "rabbitmq", "optional": True}},
+    }
+    state = testing.State(relations=[testing.Relation("amqp")])
+    consumer = Consumer()
+    with closing(testing.Context[ops.CharmBase](Charm, meta=meta)) as ctx:
+        ((_, check),) = consumer.relation_cases(
+            {"requires": {"amqp": {"interface": "rabbitmq", "optional": True}}}
+        )
+        check(consumer, ctx, state)
+        assert consumer.stopped
+        assert any(
+            event.handle.kind == "amqp_relation_broken"
+            for event in ctx.emitted_events
+        )
+
+
+def test_custom_observation_keeps_pebble_checks() -> None:
+    """Additional health checks must not disable the workload contracts."""
+
+    class Consumer(ScenarioProperties):
+        def observe(self, state: testing.State) -> object:
+            return state.unit_status
+
+    metadata: Metadata = {
+        "containers": {"api": {}},
+        "requires": {
+            "database": {"interface": "mysql_client"},
+            "amqp": {"interface": "rabbitmq"},
+            "identity-service": {"interface": "keystone"},
+        },
+    }
+    assert [name for name, *_ in Consumer.relation_cases(metadata)] == [
+        "database-handoff",
+        "amqp-removal",
+        "identity-endpoints-internal",
+        "identity-endpoints-public",
+    ]
+
+
+def test_contract_selection_by_interface() -> None:
+    """An endpoint alias retains its contract, a second database its own lifecycle."""
+    metadata: Metadata = {
+        "containers": {"api": {}},
+        "requires": {
+            "broker": {"interface": "rabbitmq"},
+            "amqp": {"interface": "other"},
+            "cell-database": {"interface": "mysql_client"},
+        },
+    }
+    assert [
+        name for name, _ in ScenarioProperties.relation_cases(metadata)
+    ] == ["broker-removal", "requires-amqp", "requires-cell-database"]

@@ -623,3 +623,5 @@ class TestPlacementApiReadiness:
 
 class TestScenarioProperties(ScenarioProperties):
     """Check placement-k8s across repeated Scenario events."""
+
+    database_section = "placement_database"

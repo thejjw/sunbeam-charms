@@ -254,3 +254,5 @@ class TestPoolsYamlMultiTarget:
 
 class TestScenarioProperties(ScenarioProperties):
     """Check designate-k8s across repeated Scenario events."""
+
+    database_section = "storage:sqlalchemy"

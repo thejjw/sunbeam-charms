@@ -16,6 +16,7 @@
 
 """Scenario (ops.testing state-transition) tests for horizon-k8s."""
 
+import ast
 from pathlib import (
     Path,
 )
@@ -244,3 +245,26 @@ class TestCORSOriginRelation:
 
 class TestScenarioProperties(ScenarioProperties):
     """Check horizon-k8s across repeated Scenario events."""
+
+    def database_settings(self, unit):
+        """Read Django's default database without executing the settings file."""
+        path = assert_config_file_exists(
+            unit.state,
+            unit.ctx,
+            self.workload[0],
+            self.config_file,
+        )
+        for node in ast.parse(path.read_text()).body:
+            if isinstance(node, ast.Assign) and any(
+                isinstance(t, ast.Name) and t.id == "DATABASES"
+                for t in node.targets
+            ):
+                db = ast.literal_eval(node.value)["default"]
+                return (
+                    db["HOST"],
+                    int(db["PORT"]),
+                    db["USER"],
+                    db["PASSWORD"],
+                    db["NAME"],
+                )
+        raise AssertionError("Missing Django DATABASES setting")

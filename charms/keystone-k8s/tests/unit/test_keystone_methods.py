@@ -24,6 +24,9 @@ scenario events and inspecting mock side-effects.
 import base64
 import dataclasses
 import json
+from contextlib import (
+    closing,
+)
 from pathlib import (
     Path,
 )
@@ -586,8 +589,36 @@ class TestLeaderBootstrap:
 # ---------------------------------------------------------------------------
 
 
+def _credentials_client():
+    """A Nova unit requesting a service account."""
+    return testing.Relation(
+        "identity-credentials",
+        remote_app_name="nova",
+        remote_app_data={"username": "nova"},
+    )
+
+
+def _move_ingress(state, endpoint, url):
+    """Deliver a provider URL change on the existing relation."""
+    (relation,) = state.get_relations(endpoint)
+    updated = dataclasses.replace(
+        relation, remote_app_data={"ingress": json.dumps({"url": url})}
+    )
+    state = dataclasses.replace(
+        state,
+        relations=[
+            updated if r.id == updated.id else r for r in state.relations
+        ],
+    )
+    try:
+        with closing(_new_ctx()) as fresh:
+            return fresh.run(fresh.on.relation_changed(updated), state)
+    finally:
+        cleanup_database_requires_events()
+
+
 class TestIngressChanged:
-    """Test _ingress_changed skips catalog update when not ready."""
+    """Exercise catalog updates and endpoint publication during ingress changes."""
 
     def test_skips_catalog_update_when_service_not_ready(
         self, ctx, complete_state, monkeypatch
@@ -612,6 +643,138 @@ class TestIngressChanged:
         ctx2.run(ctx2.on.relation_changed(ingress_rel), state_mid)
 
         km.update_service_catalog_for_keystone.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "first, port, trailing",
+        [
+            ("internal", 8443, "/"),
+            ("public", None, ""),
+            ("internal", 1024, ""),
+            ("public", 65535, "/"),
+        ],
+    )
+    def test_existing_service_follows_ingress(
+        self, complete_state, first, port, trailing
+    ):
+        """Keep both service URLs current when the ingress routes move independently."""
+        service = _identity_service_relation()
+        initial = dataclasses.replace(
+            complete_state, relations=[*complete_state.relations, service]
+        )
+        with closing(_new_ctx()) as fresh:
+            state = _bootstrap(fresh, initial)
+        data = state.get_relation(service).local_app_data
+        assert data["service-credentials"] and data["admin-role"]
+        urls = {
+            "internal": data["internal-auth-url"],
+            "public": data["public-auth-url"],
+        }
+        second = "public" if first == "internal" else "internal"
+        for index, route in enumerate((first, second, first)):
+            host = f"{route}.example"
+            authority = f"{host}:{port}" if port else host
+            base = f"https://{authority}/cloud-{index}"
+            urls[route] = base + "/v3"
+            state = _move_ingress(state, f"ingress-{route}", base + trailing)
+            data = state.get_relation(service).local_app_data
+            assert data["internal-auth-url"] == urls["internal"]
+            assert data["public-auth-url"] == urls["public"]
+            assert data["admin-auth-url"] == urls["internal"]
+            if route == "internal":
+                assert data["internal-host"] == host
+                assert data["internal-port"] == str(port or 443)
+                assert data["internal-protocol"] == "https"
+
+    def test_existing_client_binding_changes(self, ctx, complete_state):
+        """Refresh an established client's address when the network changes."""
+        client = _credentials_client()
+        initial = dataclasses.replace(
+            complete_state, relations=[*complete_state.relations, client]
+        )
+        state = _bootstrap(ctx, initial)
+        assert state.get_relation(client).local_app_data["credentials"]
+        address = "192.0.2.21"
+        network = testing.Network(
+            "identity-credentials", ingress_addresses=[address]
+        )
+        state = dataclasses.replace(state, networks=[network])
+        state = _move_ingress(
+            state, "ingress-internal", "https://new.example/keystone"
+        )
+        data = state.get_relation(client).local_app_data
+        assert data["auth-host"] == address
+        assert data["internal-host"] == address
+
+    @pytest.mark.parametrize("connected", [False, True])
+    def test_catalog_update_requires_running_service(
+        self, ctx, complete_state, connected
+    ):
+        """Reconcile a stopped service before updating the catalog when possible."""
+        state = _bootstrap(ctx, complete_state)
+        km = charm.manager.KeystoneManager.return_value
+        km.update_service_catalog_for_keystone.reset_mock()
+        container = state.get_container("keystone")
+        container = dataclasses.replace(
+            container,
+            can_connect=connected,
+            service_statuses={
+                **container.service_statuses,
+                "wsgi-keystone": testing.pebble.ServiceStatus.INACTIVE,
+            },
+        )
+        state = dataclasses.replace(state, containers=[container])
+        state = _move_ingress(
+            state, "ingress-public", "https://new.example/keystone"
+        )
+        if connected:
+            assert (
+                state.get_container("keystone").service_statuses[
+                    "wsgi-keystone"
+                ]
+                == testing.pebble.ServiceStatus.ACTIVE
+            )
+            km.update_service_catalog_for_keystone.assert_called()
+        else:
+            km.update_service_catalog_for_keystone.assert_not_called()
+
+    def test_public_ingress_removal(self, ctx, complete_state):
+        """Without public ingress, existing consumers fall back to the internal URL."""
+        service = _identity_service_relation()
+        initial = dataclasses.replace(
+            complete_state, relations=[*complete_state.relations, service]
+        )
+        state = _bootstrap(ctx, initial)
+        state = _move_ingress(
+            state, "ingress-public", "https://external.example/keystone"
+        )
+        assert (
+            state.get_relation(service).local_app_data["public-auth-url"]
+            == "https://external.example/keystone/v3"
+        )
+        (rel,) = state.get_relations("ingress-public")
+        with closing(_new_ctx()) as fresh:
+            state = fresh.run(
+                fresh.on.relation_departed(
+                    rel, remote_unit=0, departing_unit=0
+                ),
+                state,
+            )
+        cleanup_database_requires_events()
+        rel = dataclasses.replace(
+            state.get_relation(rel), remote_units_data={}, remote_app_data={}
+        )
+        state = dataclasses.replace(
+            state,
+            relations=[rel if r.id == rel.id else r for r in state.relations],
+        )
+        with closing(_new_ctx()) as fresh:
+            state = fresh.run(fresh.on.relation_broken(rel), state)
+        data = state.get_relation(service).local_app_data
+        assert (
+            data["public-auth-url"]
+            == data["internal-auth-url"]
+            == "http://internal-url/v3"
+        )
 
 
 # ---------------------------------------------------------------------------

@@ -232,3 +232,6 @@ class TestS3Backend:
 
 class TestScenarioProperties(ScenarioProperties):
     """Check gnocchi-k8s across repeated Scenario events."""
+
+    database_section = "indexer"
+    database_option = "url"

@@ -168,6 +168,18 @@ class TestScenarioProperties(ScenarioProperties):
     def observe(self, state):
         """Check the settings delivered to the workload snap."""
         snap = self.snap
+        snap.start.assert_called_with(enable=True)
         settings = snap.set.call_args.args[0]
         assert "database.url" in settings
         return settings, state.workload_version, state.unit_status
+
+    def database_settings(self, unit):
+        """Read the database connection passed to snapd."""
+        return self.parse_connection(
+            self.snap.set.call_args.args[0]["database.url"]
+        )
+
+    def assert_stopped(self, state):
+        """Require a stop request for the workload snap."""
+        self.snap.stop.assert_called_with(disable=True)
+        self.snap.start.reset_mock()

@@ -49,6 +49,7 @@ def _keystone_manager_mock():
     km.ksclient.show_domain.side_effect = _show_domain
     km.ksclient.show_project.return_value = _obj("admin", "aproject_id")
     km.ksclient.show_user.return_value = _obj("admin", "auser_id")
+    km.ksclient.list_endpoint.return_value = []
     km.ksclient.create_user.return_value = _obj("svcuser", "svcuser_id")
     km.ksclient.create_role.return_value = _obj("admin", "arole_id")
     km.create_service_account.return_value = _obj("svcuser", "svcuser_id")

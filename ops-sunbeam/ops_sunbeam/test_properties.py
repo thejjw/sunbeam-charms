@@ -16,8 +16,12 @@
 
 from collections.abc import (
     Callable,
+    Iterator,
     Mapping,
     Sequence,
+)
+from configparser import (
+    ConfigParser,
 )
 from dataclasses import (
     replace,
@@ -29,12 +33,17 @@ from pathlib import (
     Path,
 )
 from typing import (
+    TypedDict,
     overload,
+)
+from urllib.parse import (
+    urlsplit,
 )
 
 import jinja2
 import ops
 import pytest
+import yaml
 from ops import (
     pebble,
     testing,
@@ -43,10 +52,33 @@ from ops_sunbeam.charm import (
     OSBaseOperatorCharmK8S,
 )
 from ops_sunbeam.test_utils_scenario import (
+    assert_config_file_exists,
+    certificate_transfer_relation_complete,
     cleanup_database_requires_events,
+    ingress_relation_complete,
+    logging_relation_complete,
+    tracing_relation_complete,
 )
 
 Context = testing.Context[ops.CharmBase]
+
+Check = Callable[["ReconciliationStability", Context, testing.State], None]
+Cases = Iterator[tuple[str, Check]]
+Connection = tuple[str, int, str, str, str]
+
+
+class Metadata(TypedDict, total=False):
+    """The parts of charmcraft.yaml used for test collection."""
+
+    containers: Mapping[str, object]
+    requires: Mapping[str, Mapping[str, object]]
+    provides: Mapping[str, Mapping[str, object]]
+    peers: Mapping[str, Mapping[str, object]]
+
+
+def _app_data(relation: testing.RelationBase) -> Mapping[str, str]:
+    """Expose the relation application data as a read-only mapping."""
+    return relation.local_app_data
 
 
 class _ConfiguredUnit:
@@ -248,8 +280,23 @@ class ReconciliationStability:
 
     workload: tuple[str, str]
 
+    config_file: str
+
+    def workload_config(self, unit: _ConfiguredUnit) -> ConfigParser:
+        """Read the INI file rendered for this workload."""
+        path = assert_config_file_exists(
+            unit.state, unit.ctx, self.workload[0], self.config_file
+        )
+        config = ConfigParser(interpolation=None, strict=False)
+        config.read_string(path.read_text())
+        return config
+
     def bind(self, charm: ops.CharmBase) -> None:
         """Read declarations from the fixture's charm before its first hook."""
+        self.meta = charm.meta
+        self.mandatory_relations: set[str] = getattr(
+            charm, "mandatory_relations", set()
+        )
         if isinstance(charm, OSBaseOperatorCharmK8S):
             if not hasattr(self, "workload"):
                 self.workload = _primary_workload(charm)
@@ -294,10 +341,353 @@ class ReconciliationStability:
         )
         return workload.plan.services[service].to_dict()
 
+    def assert_stopped(self, state: testing.State) -> None:
+        """Check that the primary Pebble service has stopped."""
+        container, service = self.workload
+        assert (
+            state.get_container(container).service_statuses[service]
+            == pebble.ServiceStatus.INACTIVE
+        )
+
     def active(self, state: testing.State) -> object:
         """Require a healthy unit before comparing workload observations."""
         assert state.unit_status.name == "active", state.unit_status
         return self.observe(state)
+
+    @classmethod
+    def consumer_cases(cls, metadata: Metadata) -> Cases:
+        """Use a dedicated workload check when the charm can observe it."""
+        pebble = bool(metadata.get("containers"))
+        for name, spec in metadata.get("requires", {}).items():
+            if spec.get("scope") == "container":
+                yield f"subordinate-{name}", partial(
+                    cls.check_lifecycle, role="subordinate", endpoint=name
+                )
+                continue
+            interface = spec["interface"]
+            required = not spec.get("optional", False)
+            if (
+                interface == "rabbitmq"
+                and required
+                and (
+                    pebble
+                    or cls.assert_stopped
+                    is not ReconciliationStability.assert_stopped
+                )
+            ):
+                yield f"{name}-removal", partial(
+                    cls.check_amqp_removal, endpoint=name
+                )
+                continue
+            # Only the primary database uses the service's main connection.
+            if (
+                interface == "mysql_client"
+                and name == "database"
+                and (
+                    pebble
+                    or cls.database_settings
+                    is not ReconciliationStability.database_settings
+                )
+            ):
+                yield "database-handoff", cls.check_database_handoff
+                continue
+            if interface == "keystone" and pebble:
+                for first, port in (("internal", 8443), ("public", 5000)):
+                    yield f"identity-endpoints-{first}", partial(
+                        cls.check_identity_endpoint_changes,
+                        endpoint=name,
+                        first=first,
+                        port=port,
+                    )
+                continue
+            if name != getattr(cls, "endpoint", None):
+                role = "requires" if required else "optional"
+                yield f"{role}-{name}", partial(
+                    cls.check_lifecycle, role=role, endpoint=name
+                )
+
+    @classmethod
+    def relation_cases(cls, metadata: Metadata) -> Cases:
+        """Collect consumer, provider and peer checks from charm metadata."""
+        yield from cls.consumer_cases(metadata)
+        for role, endpoints in (
+            ("provides", metadata.get("provides", {})),
+            ("peers", metadata.get("peers", {})),
+        ):
+            for name, spec in endpoints.items():
+                kind = role
+                if spec.get("scope") == "container":
+                    kind = "subordinate"
+                elif name == getattr(cls, "endpoint", None):
+                    if not issubclass(cls, ScenarioProperties):
+                        continue
+                    kind = "requires"
+                yield f"{kind}-{name}", partial(
+                    cls.check_lifecycle, role=kind, endpoint=name
+                )
+
+    @classmethod
+    def pytest_generate_tests(cls, metafunc: pytest.Metafunc) -> None:
+        """Collect one named case for each applicable relation check."""
+        if "relation_check" not in metafunc.fixturenames:
+            return
+        assert metafunc.module.__file__ is not None
+        root = Path(metafunc.module.__file__).parents[2]
+        metadata = yaml.safe_load((root / "charmcraft.yaml").read_text())
+        metafunc.parametrize(
+            "relation_check",
+            [
+                pytest.param(check, id=name)
+                for name, check in cls.relation_cases(metadata)
+            ],
+        )
+
+    def test_relation_lifecycle(
+        self,
+        ctx: Context,
+        complete_state: testing.State,
+        relation_check: Check,
+    ) -> None:
+        """Exercise the selected contract against an isolated unit."""
+        relation_check(self, ctx, complete_state)
+
+    def check_lifecycle(
+        self,
+        ctx: Context,
+        complete_state: testing.State,
+        role: str,
+        endpoint: str,
+    ) -> None:
+        """Keep a working unit through changes to one integration at a time."""
+        unit = self.unit(ctx, complete_state, self.dependency)
+        unit.start()
+        self.active(unit.state)
+        if role == "peers":
+            self.check_peer(unit, endpoint)
+        elif role == "subordinate":
+            # Removing the principal would remove the subordinate itself.
+            (principal,) = unit.state.get_relations(endpoint)
+            unit._run(unit.ctx.on.relation_changed(principal))
+            unit.reconcile()
+            self.active(unit.state)
+        else:
+            self.check_relation(unit, endpoint, role)
+
+    def check_peer(self, unit: _ConfiguredUnit, endpoint: str) -> None:
+        """Preserve the application data when a peer departs and leadership changes."""
+        (peer,) = unit.state.get_relations(endpoint)
+        assert isinstance(peer, testing.PeerRelation)
+        published = dict(_app_data(peer))
+        remote = max(peer.peers_data, default=0) + 1
+        joined = replace(peer, peers_data={**peer.peers_data, remote: {}})
+        unit.update_relation(joined)
+        unit._run(unit.ctx.on.relation_joined(joined, remote_unit=remote))
+        current = unit.state.get_relation(peer)
+        unit._run(unit.ctx.on.relation_changed(current, remote_unit=remote))
+        current = unit.state.get_relation(peer)
+        unit._run(
+            unit.ctx.on.relation_departed(
+                current, remote_unit=remote, departing_unit=remote
+            )
+        )
+        current = unit.state.get_relation(peer)
+        remaining = dict(current.peers_data)
+        del remaining[remote]
+        unit.update_relation(replace(current, peers_data=remaining))
+        unit.reconcile()
+        self.active(unit.state)
+        assert (
+            published.items()
+            <= _app_data(unit.state.get_relation(peer)).items()
+        )
+
+        unit.state = replace(unit.state, leader=False)
+        unit.reconcile()
+        assert unit.state.unit_status.name == "active"
+        assert _app_data(unit.state.get_relation(peer)) == _app_data(current)
+        unit.state = replace(unit.state, leader=True)
+        unit._run(unit.ctx.on.leader_elected())
+        unit.reconcile()
+        unit.reconcile()
+        self.active(unit.state)
+
+    def check_relation(
+        self, unit: _ConfiguredUnit, endpoint: str, role: str
+    ) -> None:
+        """Restore an established relation or withdraw a newly attached one."""
+        interface = self.meta.relations[endpoint].interface_name
+        assert interface, endpoint
+        if endpoint in self.mandatory_relations:
+            role = "requires"
+        existing = unit.state.get_relations(endpoint)
+        if existing:
+            other = ScenarioUnit(
+                unit.ctx, unit.state, endpoint, connected=True
+            )
+        else:
+            assert role != "requires", endpoint
+            factory = (
+                {
+                    "loki_push_api": logging_relation_complete,
+                    "tracing": tracing_relation_complete,
+                    "ingress": ingress_relation_complete,
+                    "certificate_transfer": certificate_transfer_relation_complete,
+                }.get(interface, testing.Relation)
+                if role == "optional"
+                else testing.Relation
+            )
+            other = ScenarioUnit(
+                unit.ctx,
+                unit.state,
+                endpoint,
+                template=factory(endpoint=endpoint),
+            )
+            other.connect()
+        other.disconnect()
+        if role == "requires":
+            other.assert_unavailable()
+            if interface == "rabbitmq" and (
+                hasattr(self, "workload")
+                or type(self).assert_stopped
+                is not ReconciliationStability.assert_stopped
+            ):
+                self.assert_stopped(other.state)
+        if existing:
+            other.connect(delayed=True)
+        else:
+            other.reconcile()
+        self.active(other.state)
+
+    database_section = "database"
+    database_option = "connection"
+
+    def database_settings(self, unit: ScenarioUnit) -> Connection:
+        """Read the connection from the workload's configuration file."""
+        config = self.workload_config(unit)
+        connection = config[self.database_section][self.database_option]
+        return self.parse_connection(connection)
+
+    @staticmethod
+    def parse_connection(connection: str) -> Connection:
+        """Return the endpoint and credentials consumed by the SQL driver."""
+        url = urlsplit(connection)
+        assert url.scheme == "mysql+pymysql"
+        assert url.path.strip("/")
+        assert url.hostname and url.port is not None
+        assert url.username is not None and url.password is not None
+        return (
+            url.hostname,
+            url.port,
+            url.username,
+            url.password,
+            url.path.lstrip("/"),
+        )
+
+    def check_database_handoff(
+        self, ctx: Context, complete_state: testing.State
+    ) -> None:
+        """A replacement provider may change both its address and its secret."""
+        unit = self.unit(ctx, complete_state, "database")
+        providers = [
+            ("192.0.2.42", 13306, "user1", "pass1"),
+            ("192.0.2.43", 13307, "user2", "pass2"),
+        ]
+        for address, port, user, password in providers:
+            if unit.state.get_relations("database"):
+                unit.disconnect()
+            secret = testing.Secret(
+                tracked_content={
+                    "username": user,
+                    "password": password,
+                }
+            )
+            unit.state = replace(
+                unit.state, secrets=unit.state.secrets | {secret}
+            )
+            unit.template = replace(
+                unit.template,
+                remote_app_data={
+                    **unit.template.remote_app_data,
+                    "endpoints": f"{address}:{port}",
+                    "secret-user": secret.id,
+                },
+            )
+            unit.connect()
+            self.active(unit.state)
+            (relation,) = unit.state.get_relations("database")
+            name = _app_data(relation)["database"]
+            assert self.database_settings(unit) == (
+                address,
+                port,
+                user,
+                password,
+                name,
+            )
+
+    def assert_identity_endpoints(
+        self, unit: _ConfiguredUnit, internal: str, public: str
+    ) -> None:
+        """Check the middleware settings read by the OpenStack service."""
+        config = self.workload_config(unit)
+        middleware = config["keystone_authtoken"]
+        assert middleware["auth_url"] == internal
+        assert middleware["www_authenticate_uri"] == public
+
+    def check_identity_endpoint_changes(
+        self,
+        ctx: Context,
+        complete_state: testing.State,
+        endpoint: str,
+        first: str,
+        port: int,
+    ) -> None:
+        """Ingress changes do not replace the identity-service relation."""
+        unit = self.unit(ctx, complete_state)
+        unit.reconcile()
+        self.active(unit.state)
+        urls = {
+            "internal": "https://internal.example/v3",
+            "public": "https://public.example/v3",
+        }
+        second = "public" if first == "internal" else "internal"
+        for index, route in enumerate((first, second, first, None)):
+            if route is None:
+                # Without public ingress Keystone publishes its internal URL.
+                urls["public"] = urls["internal"]
+            else:
+                urls[route] = (
+                    f"https://{route}.example:{port}/cloud-{index}/v3"
+                )
+            internal = urlsplit(urls["internal"])
+            assert internal.hostname is not None
+            unit.provider_changed(
+                endpoint,
+                {
+                    "internal-host": internal.hostname,
+                    "internal-port": str(internal.port or 443),
+                    "internal-protocol": internal.scheme,
+                    "internal-auth-url": urls["internal"],
+                    "admin-auth-url": urls["internal"],
+                    "public-auth-url": urls["public"],
+                },
+            )
+            self.active(unit.state)
+            self.assert_identity_endpoints(
+                unit, urls["internal"], urls["public"]
+            )
+
+    def check_amqp_removal(
+        self, ctx: Context, complete_state: testing.State, endpoint: str
+    ) -> None:
+        """Stop the workload on broker loss and restart it on recovery."""
+        unit = self.unit(ctx, complete_state, endpoint)
+        unit.connect()
+        self.active(unit.state)
+        unit.disconnect()
+        unit.assert_unavailable()
+        self.assert_stopped(unit.state)
+        unit.connect(delayed=True)
+        self.active(unit.state)
 
     def test_reconciliation_stable(
         self, ctx: Context, complete_state: testing.State

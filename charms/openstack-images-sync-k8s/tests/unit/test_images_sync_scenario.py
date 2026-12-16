@@ -195,3 +195,10 @@ class TestScenarioProperties(ScenarioProperties):
 
     endpoint = "identity-service"
     workload = ("openstack-images-sync", "images-sync")
+
+    def assert_identity_endpoints(self, unit, internal, public):
+        """The generated image index uses the public Keystone endpoint."""
+        service = unit.state.get_container(self.workload[0]).plan.services[
+            "images-sync"
+        ]
+        assert service.environment["OS_AUTH_URL"] == public
