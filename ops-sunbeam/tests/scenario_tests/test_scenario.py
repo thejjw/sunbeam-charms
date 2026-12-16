@@ -16,11 +16,15 @@
 
 """Test charms for unit tests."""
 
+import dataclasses
 import re
 
 import pytest
 from ops import (
     testing,
+)
+from ops_sunbeam.test_utils_scenario import (
+    logging_relation_complete,
 )
 
 from . import scenario_utils as utils
@@ -284,6 +288,61 @@ class TestOSBaseOperatorCharmK8SScenarios:
 
 class TestOSBaseOperatorCharmK8SAPIScenarios:
     """Check readiness for a single-container API charm."""
+
+    def test_last_logging_relation_removed(self):
+        """Stop forwarding logs when the last Loki provider goes away."""
+        meta = test_fixtures.MyCharmK8SAPI_Metadata
+        (relations,) = utils.complete_relation(meta)
+        url = "http://loki.example:3100/loki/api/v1/push"
+        logging = logging_relation_complete(url=url)
+        ctx = testing.Context(
+            test_fixtures.MyCharmK8SAPI,
+            meta={
+                **meta,
+                "requires": {
+                    **meta["requires"],
+                    "logging": {
+                        "interface": "loki_push_api",
+                        "optional": True,
+                    },
+                },
+            },
+        )
+        state = testing.State(
+            leader=True,
+            containers=[
+                testing.Container(name="my-service", can_connect=True)
+            ],
+            relations=[*relations, logging],
+            secrets=utils.get_secrets_for_relations(relations),
+        )
+        state = ctx.run(ctx.on.relation_changed(logging), state)
+        plan = state.get_container("my-service").plan.to_dict()
+        target = plan["log-targets"]["loki/0"]
+        assert target["location"] == url
+        assert target["services"] == ["all"]
+
+        state = ctx.run(
+            ctx.on.relation_departed(
+                state.get_relation(logging), remote_unit=0, departing_unit=0
+            ),
+            state,
+        )
+        empty = dataclasses.replace(
+            state.get_relation(logging), remote_units_data={}
+        )
+        state = dataclasses.replace(
+            state,
+            relations=[
+                empty if r.id == logging.id else r for r in state.relations
+            ],
+        )
+        out = ctx.run(ctx.on.relation_broken(empty), state)
+        plan = out.get_container("my-service").plan.to_dict()
+        targets = plan.get("log-targets", {})
+        assert "loki/0" not in targets or targets["loki/0"]["services"] == [
+            "-all"
+        ]
 
     @pytest.mark.parametrize("leader", (True, False))
     @pytest.mark.parametrize(
