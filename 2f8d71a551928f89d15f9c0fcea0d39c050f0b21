@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "9779a735_1e96b99a",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 10366
+      },
+      "writtenOn": "2026-12-16T10:07:51Z",
+      "side": 1,
+      "message": "LGTM\n\nRelated fix https://review.opendev.org/c/openstack/sunbeam-charms/+/1020852",
+      "revId": "2f8d71a551928f89d15f9c0fcea0d39c050f0b21",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
