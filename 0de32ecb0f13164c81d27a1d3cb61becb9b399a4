@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "1f6b4dc1_41186c96",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 13
+      },
+      "lineNbr": 7,
+      "author": {
+        "id": 10366
+      },
+      "writtenOn": "2026-12-16T17:42:13Z",
+      "side": 1,
+      "message": "Can you update the commit message to remove add mount plugs",
+      "revId": "0de32ecb0f13164c81d27a1d3cb61becb9b399a4",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    }
+  ]
+}
