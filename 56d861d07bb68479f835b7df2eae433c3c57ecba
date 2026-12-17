@@ -16,6 +16,23 @@
       "message": "LGTM",
       "revId": "56d861d07bb68479f835b7df2eae433c3c57ecba",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b44a24d3_bba72a6a",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38595
+      },
+      "writtenOn": "2026-12-17T12:38:27Z",
+      "side": 1,
+      "message": "Right now only `identity-service` is fixed, but the charm has more mandatory relations. Probably the Commit Message should be reflective on that?",
+      "revId": "56d861d07bb68479f835b7df2eae433c3c57ecba",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
