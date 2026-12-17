@@ -16,6 +16,23 @@
       "message": "LGTM",
       "revId": "f1164b5e56e5a83d808c51c38b6b2d1fb934d7fe",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c1efdcd0_10604704",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38595
+      },
+      "writtenOn": "2026-12-17T14:00:54Z",
+      "side": 1,
+      "message": "LGTM, but while checking the charms, it looks like we will have issues with some charms overriding `configure_charm()`.",
+      "revId": "f1164b5e56e5a83d808c51c38b6b2d1fb934d7fe",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
