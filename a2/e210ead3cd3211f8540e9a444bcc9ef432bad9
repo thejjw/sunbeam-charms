@@ -1,0 +1,10 @@
+Code-Review+2: Himawan Winarto <himawan.winarto@canonical.com>
+Verified+2: Zuul
+Code-Review+2: Hemanth Nakkina <hemanth.nakkina@canonical.com>
+Workflow+1: Himawan Winarto <himawan.winarto@canonical.com>
+Submitted-by: Zuul
+Submitted-at: Thu, 17 Dec 2026 13:19:27 +0000
+Reviewed-on: https://review.opendev.org/c/openstack/sunbeam-charms/+/1020929
+Comments-Total: 1
+Project: openstack/sunbeam-charms
+Branch: refs/heads/stable/2025.1
