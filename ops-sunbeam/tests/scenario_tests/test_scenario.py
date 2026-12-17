@@ -24,6 +24,9 @@ import pytest
 from ops import (
     testing,
 )
+from ops_sunbeam.test_utils_scenario import (
+    cleanup_database_requires_events,
+)
 
 from . import scenario_utils as utils
 from . import (
@@ -118,6 +121,41 @@ class TestOSBaseOperatorCharmScenarios:
         )
         out = ctx.run(ctx.on.config_changed(), state)
         assert out.unit_status == testing.ActiveStatus("")
+
+    def test_mandatory_database_removal(self):
+        """Reconcile the missing database during the broken hook."""
+        stopped = []
+
+        class DatabaseCharm(test_fixtures.MyCharm):
+            mandatory_relations = {"database"}
+
+            def stop_services(self, relation=None):
+                stopped.append(relation)
+
+        meta = {
+            **test_fixtures.MyCharm_Metadata,
+            "requires": {
+                "database": {"interface": "mysql_client", "limit": 1}
+            },
+        }
+        ctx = testing.Context(DatabaseCharm, meta=meta)
+        database = testing.Relation(**utils.default_relations["database"])
+        state = testing.State(
+            leader=True,
+            relations=[database],
+            secrets=utils.get_secrets_for_relations([database]),
+        )
+        try:
+            state = ctx.run(ctx.on.config_changed(), state)
+            assert state.unit_status.name == "active"
+            assert not stopped
+            cleanup_database_requires_events()
+            database = state.get_relation(database)
+            out = ctx.run(ctx.on.relation_broken(database), state)
+        finally:
+            cleanup_database_requires_events()
+        assert out.unit_status.name == "blocked"
+        assert stopped == [{"database"}]
 
 
 class TestOSBaseOperatorCharmK8SScenarios:
