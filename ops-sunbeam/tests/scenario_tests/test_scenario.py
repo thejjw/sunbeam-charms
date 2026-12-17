@@ -18,6 +18,8 @@
 
 import re
 
+import ops_sunbeam.charm as sunbeam_charm
+import ops_sunbeam.test_utils_scenario as scenario
 import pytest
 from ops import (
     testing,
@@ -415,3 +417,65 @@ class TestOSBaseOperatorCharmK8SAPIScenarios:
         )
         out = ctx.run(ctx.on.config_changed(), state)
         assert out.unit_status == testing.ActiveStatus("")
+
+    @pytest.mark.parametrize(
+        "endpoint, unit_status, service_status",
+        [
+            ("ingress-public", "active", testing.pebble.ServiceStatus.ACTIVE),
+            (
+                "ingress-internal",
+                "blocked",
+                testing.pebble.ServiceStatus.INACTIVE,
+            ),
+        ],
+    )
+    def test_ingress_removal(
+        self, tmp_path, endpoint, unit_status, service_status
+    ):
+        """Only loss of mandatory ingress stops the API service."""
+        (tmp_path / "wsgi-my-service.conf").write_text("Listen 8080")
+
+        class IngressAPICharm(sunbeam_charm.OSBaseOperatorAPICharm):
+            service_name = "my-service"
+            default_public_ingress_port = 8080
+            template_dir = str(tmp_path)
+            container_configs = []
+            wsgi_admin_script = "/bin/wsgi_admin"
+            wsgi_public_script = "/bin/wsgi_public"
+
+        meta = {
+            **test_fixtures.MyCharmK8SAPI_Metadata,
+            "requires": {
+                "ingress-internal": {"interface": "ingress", "limit": 1},
+                "ingress-public": {
+                    "interface": "ingress",
+                    "limit": 1,
+                    "optional": True,
+                },
+            },
+        }
+        ctx = testing.Context(IngressAPICharm, meta=meta)
+        state = testing.State(
+            leader=True,
+            containers=[scenario.k8s_api_container("my-service")],
+            relations=[
+                testing.Relation(**utils.default_relations[name])
+                for name in meta["requires"]
+            ],
+        )
+        state = ctx.run(ctx.on.config_changed(), state)
+        assert state.unit_status.name == "active"
+        assert (
+            state.get_container("my-service").service_statuses[
+                "wsgi-my-service"
+            ]
+            == testing.pebble.ServiceStatus.ACTIVE
+        )
+
+        (relation,) = state.get_relations(endpoint)
+        out = ctx.run(ctx.on.relation_broken(relation), state)
+        assert out.unit_status.name == unit_status
+        assert (
+            out.get_container("my-service").service_statuses["wsgi-my-service"]
+            == service_status
+        )

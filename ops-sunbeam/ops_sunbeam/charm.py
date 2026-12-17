@@ -653,7 +653,7 @@ class OSBaseOperatorCharm(
                     )
 
                     if isinstance(event, IngressPerAppRevokedEvent):
-                        _is_broken = True
+                        _is_broken = event.relation.name == relation
                 case "identity-service":
                     from charms.keystone_k8s.v1.identity_service import (
                         IdentityServiceGoneAwayEvent,
