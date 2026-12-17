@@ -16,6 +16,24 @@
       "message": "Should still be validated during migration, otherwise `san-ip` will read something like `secret:xxxx` and will break deployment.\n\nDefine something like\n\n```python\nimport ops_sunbeam.guard as sunbeam_guard\n\n...\n\ndef _migrate_san_ip_secret(value: str) -\u003e str:\n    if isinstance(value, str) and value.startswith(\"secret:\"):\n        raise sunbeam_guard.BlockedExceptionError(\n            \"`san-ip` is no longer a secret, reconfigure it with: juju... \"\n...\n```\n\nAdd some testing as well for the migration scenario.",
       "revId": "335bd6b61940b759e3255f514cf3fa42ff76eb71",
       "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ffa09c82_2615b830",
+        "filename": "charms/storage/cinder-volume-dellpowerstore/src/charm.py",
+        "patchSetId": 4
+      },
+      "lineNbr": 76,
+      "author": {
+        "id": 9247
+      },
+      "writtenOn": "2026-12-17T17:42:03Z",
+      "side": 0,
+      "message": "Done",
+      "parentUuid": "a0572cb6_b878befb",
+      "revId": "335bd6b61940b759e3255f514cf3fa42ff76eb71",
+      "serverId": "4a232e18-c5a9-48ee-94c0-e04e7cca6543"
     }
   ]
 }
